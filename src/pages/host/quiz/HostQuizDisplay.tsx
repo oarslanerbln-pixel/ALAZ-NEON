@@ -8,7 +8,7 @@ import { clearRoomAnswers, resetPlayersForNewGame } from "../../../lib/gameReset
 import { SoundManager, sounds } from "../../../lib/audio";
 import { getQuizQuestions } from "../../../lib/quizQuestions";
 import { recentQuestionIds, rememberQuestions } from "../../../lib/questionHistory";
-import { toMillis } from "../../../lib/timestamps";
+import { compareArrival, toMillis } from "../../../lib/timestamps";
 
 import type { Answer } from "../../../types/database";
 
@@ -233,7 +233,7 @@ export function HostQuizDisplay({
     const playerAnswerMap = new Map<string, Answer>();
 
     // Sort answers by creation time for accurate speed ranking
-    answers.sort((a, b) => toMillis(a.created_at) - toMillis(b.created_at));
+    answers.sort(compareArrival);
 
     answers.forEach((ans) => {
       if (!playerAnswerMap.has(ans.player_id)) {

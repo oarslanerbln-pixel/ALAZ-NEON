@@ -11,6 +11,7 @@ import { useLocale } from "../../../hooks/useLocale";
 import { haptics } from "../../../lib/haptics";
 import { activePlayers, mergePresence } from "../../../lib/liveness";
 import { bombLives } from "../../../lib/bomb";
+import { secureRandom } from "../../../lib/secureRandom";
 import { gameTitle } from "../../../lib/gameCatalog";
 import { PlayerStageScreen } from "../components/PlayerStageScreen";
 import { PlayerIntroVideo } from "../components/PlayerIntroVideo";
@@ -115,7 +116,7 @@ export function PlayerBombController({ room, player }: Props) {
 
       let nextPlayerId = player.id;
       if (candidates.length > 0) {
-        nextPlayerId = candidates[Math.floor(Math.random() * candidates.length)].id;
+        nextPlayerId = candidates[Math.floor(secureRandom() * candidates.length)].id;
       }
 
       SoundManager.getInstance().playSFX(sounds.SUCCESS);
@@ -222,6 +223,7 @@ export function PlayerBombController({ room, player }: Props) {
                 type="text"
                 value={word}
                 onChange={(e) => setWord(e.target.value)}
+                maxLength={40}
                 autoFocus
                 disabled={isSubmitting}
                 className="w-full h-16 bg-surface-2 border border-line text-ink rounded-2xl px-4 text-2xl font-extrabold text-center uppercase placeholder:text-base placeholder:font-semibold placeholder:text-ink-3 focus:outline-none focus:border-accent transition-colors"

@@ -1,3 +1,5 @@
+import { secureRandom } from "./secureRandom";
+
 /**
  * HENGAME NOVA — zarlı takım yarışı (bkz. docs/yaris-oyunu.md).
  *
@@ -64,7 +66,7 @@ export interface RaceState {
 
 type Random = () => number;
 
-export function rollDie(random: Random = Math.random): number {
+export function rollDie(random: Random = secureRandom): number {
   return 1 + Math.min(5, Math.floor(random() * 6));
 }
 
@@ -202,7 +204,7 @@ export function turnOrder(teams: readonly RaceTeamId[], round: number): RaceTeam
   return [...teams.slice(start), ...teams.slice(0, start)];
 }
 
-export function rollDice(teams: readonly RaceTeamId[], random: Random = Math.random): Partial<Record<RaceTeamId, number>> {
+export function rollDice(teams: readonly RaceTeamId[], random: Random = secureRandom): Partial<Record<RaceTeamId, number>> {
   return Object.fromEntries(teams.map((t) => [t, rollDie(random)]));
 }
 
@@ -256,7 +258,7 @@ export interface RoundResult {
 export function resolveRound(
   state: Pick<RaceState, "teams" | "pawns" | "round" | "dice">,
   votes: Partial<Record<RaceTeamId, readonly number[]>>,
-  random: Random = Math.random,
+  random: Random = secureRandom,
 ): RoundResult {
   let pawns = state.pawns;
   const moves: RaceMove[] = [];

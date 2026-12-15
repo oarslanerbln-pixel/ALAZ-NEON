@@ -1,3 +1,4 @@
+import { secureRandom } from "./secureRandom";
 import type { Player } from "../types/database";
 import type { Locale } from "./i18n";
 
@@ -14,7 +15,7 @@ export function bombLives(p: Pick<Player, "lives">): number {
 export function pickBombHolder(
   players: readonly Pick<Player, "id" | "lives">[],
   excludeId: string | null | undefined,
-  random: () => number = Math.random,
+  random: () => number = secureRandom,
 ): string | null {
   const alive = players.filter((p) => p.id !== excludeId && bombLives(p) > 0);
   if (alive.length === 0) return null;
@@ -47,7 +48,7 @@ export function nextBombCategory(
   categories: readonly string[] | undefined,
   used: readonly string[] | undefined,
   locale: Locale | undefined,
-  random: () => number = Math.random,
+  random: () => number = secureRandom,
 ): { category: string; used: string[] } {
   const own = (categories ?? []).filter((c) => typeof c === "string" && c.trim() !== "");
   const all = own.length > 0 ? own : [...BOMB_DEFAULT_CATEGORIES[locale ?? "de"]];

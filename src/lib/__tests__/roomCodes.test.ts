@@ -19,7 +19,7 @@ import {
 
 const NOW = 1_700_000_000_000;
 
-function room(over: Partial<{ status: string; created_at: number }> = {}) {
+function room(over: Partial<{ status: string; created_at: number; opened_at: RoomLike["opened_at"] }> = {}) {
   return { status: "night_lobby", created_at: NOW - 1000, ...over } as RoomLike;
 }
 
@@ -81,6 +81,20 @@ describe("pickJoinableRoom", () => {
     const newer = room({ created_at: NOW - 1_000 });
     expect(pickJoinableRoom([older, newer], NOW)).toBe(newer);
     expect(pickJoinableRoom([newer, older], NOW)).toBe(newer);
+  });
+
+  it("sunucu damgalı odalarda ilk açılan kazanır — aynı kodla sahte oda misafir çekemez", () => {
+    const at = (ms: number) => ({ toMillis: () => ms });
+    const venue = room({ created_at: NOW - 60_000, opened_at: at(NOW - 60_000) });
+    const fake = room({ created_at: NOW + 900_000_000, opened_at: at(NOW - 1_000) });
+    const unstamped = room({ created_at: NOW + 900_000_000 });
+    expect(pickJoinableRoom([fake, unstamped, venue], NOW)).toBe(venue);
+    expect(pickJoinableRoom([unstamped, venue], NOW)).toBe(venue);
+  });
+
+  it("damgalı odanın ömrü sunucu saatiyle ölçülür, created_at ile uzatılamaz", () => {
+    const old = room({ created_at: NOW, opened_at: { toMillis: () => NOW - ROOM_CODE_LIFETIME_MS - 1 } });
+    expect(pickJoinableRoom([old], NOW)).toBeNull();
   });
 
   it("süresi geçmiş oda, kodu yeniden kullanılmışsa yeni odayı gölgelemiyor", () => {

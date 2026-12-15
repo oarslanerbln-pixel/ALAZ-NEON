@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import type { PlayerGameProps } from "../gameControllers";
 import { SlingshotController, type SlingshotLaunchData } from "../../../components/slingshot/SlingshotController";
-import { db } from "../../../lib/firebase";
 import { useLocale } from "../../../hooks/useLocale";
-import { retentionExpiry } from "../../../lib/retention";
+import { submitAnswer } from "../../../lib/answerWrites";
 import { gameTitle } from "../../../lib/gameCatalog";
 import { isAlreadyExists } from "../../../lib/errors";
 import { SLINGSHOT_COOLDOWN_MS, slingshotRoundKey } from "../../../lib/slingshot";
@@ -28,13 +26,11 @@ export function PlayerSlingshotController({ room, player }: PlayerGameProps) {
       if (currentStatus !== "slingshot_active" || !roundKey || coolingDown) return;
       setCoolingDown(true);
       cooldownTimer.current = setTimeout(() => setCoolingDown(false), SLINGSHOT_COOLDOWN_MS);
-      addDoc(collection(db, "answers"), {
-        room_id: room.id,
-        player_id: player.id,
-        round_letter: roundKey,
+      submitAnswer({
+        roomId: room.id,
+        playerId: player.id,
+        round: roundKey,
         data: { power: String(data.power), angle: String(data.angle), curve: String(data.curve) },
-        created_at: serverTimestamp(),
-        expires_at: retentionExpiry(),
       }).catch((err) => {
         if (!isAlreadyExists(err)) console.error("[PlayerSlingshot] Şut gönderilemedi:", err);
       });

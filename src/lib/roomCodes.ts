@@ -37,7 +37,11 @@ export const ROOM_CODE_LENGTH = 4;
  */
 const CLOSED_STATUSES: ReadonlySet<string> = new Set(["closed"]);
 
-export type RoomLike = Pick<Room, "status"> & { created_at?: number };
+export type RoomLike = Pick<Room, "status"> & {
+  created_at?: number;
+  /** Sunucu saati (bkz. firestore.rules → rooms create). Eski odalarda yok. */
+  opened_at?: { toMillis(): number } | null;
+};
 
 /** Aynı kodu taşıyan odaları getiren fonksiyon (Firestore'a bağlanan taraf). */
 export type RoomsByCodeFetcher<T extends RoomLike> = (code: string) => Promise<T[]>;
@@ -51,6 +55,7 @@ export type RoomsByCodeFetcher<T extends RoomLike> = (code: string) => Promise<T
  */
 export function isRoomLive(room: RoomLike, now: number = Date.now()): boolean {
   if (CLOSED_STATUSES.has(room.status)) return false;
+  if (room.opened_at) return now - room.opened_at.toMillis() < ROOM_CODE_LIFETIME_MS;
   if (typeof room.created_at !== "number" || Number.isNaN(room.created_at)) return true;
   return now - room.created_at < ROOM_CODE_LIFETIME_MS;
 }
@@ -70,6 +75,13 @@ export function pickJoinableRoom<T extends RoomLike>(
 ): T | null {
   const live = rooms.filter((r) => isRoomLive(r, now));
   if (live.length === 0) return null;
+  // Sunucu damgalı odalarda İLK açılan kazanır: kodu o aldı (allocateRoomCode
+  // canlı kodu atlar). Aynı kodla sonradan açılan oda misafir çekme
+  // denemesidir; damgasız oda da damgalının önüne geçemez.
+  const stamped = live.filter((r) => r.opened_at);
+  if (stamped.length > 0) {
+    return stamped.reduce((first, r) => (r.opened_at!.toMillis() < first.opened_at!.toMillis() ? r : first));
+  }
   return live.reduce((newest, candidate) =>
     (candidate.created_at ?? 0) > (newest.created_at ?? 0) ? candidate : newest,
   );
