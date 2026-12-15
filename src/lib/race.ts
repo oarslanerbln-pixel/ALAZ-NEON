@@ -16,7 +16,7 @@ export const RACE_LANE = 2;
 export const RACE_PAWNS = 2;
 export const RACE_FINISH = RACE_RING + RACE_LANE + 1;
 /** Ani bitiş: bu tur oynandıktan sonra en ilerideki takım kazanır. */
-export const RACE_MAX_ROUNDS = 18;
+export const RACE_MAX_ROUNDS = 27;
 export const RACE_VOTE_MS = 8000;
 /** Oyun içi skorda çekirdeğe giren her piyonun değeri (bkz. teamScore). */
 export const RACE_HOME_POINTS = 100;

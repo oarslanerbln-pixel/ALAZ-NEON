@@ -55,7 +55,7 @@ takımlar renkle değil **biçimle** ayrılır, kurallar parti için yeniden yaz
 6. **Altı:** aynı piyon bir zar daha oynar (tur başına en çok bir kez).
 7. **Varış:** çekirdeğe tam sayı şartı yok.
 8. **Bitiş:** iki piyonunu çekirdeğe ilk sokan takım kazanır. **Ani bitiş:**
-   18. tur sonunda en ilerideki takım (önce evdeki piyon, sonra toplam adım;
+   27. tur sonunda en ilerideki takım (önce evdeki piyon, sonra toplam adım;
    eşitlikte ortak galibiyet).
 
 **Puan.** Gece ligi: kazanan takımın her üyesine 10, diğerlerine 1
@@ -75,7 +75,7 @@ Dört durum da `HostDisplay` ve `PlayerGame` tarafında ele alınır.
 - TV: SVG tahta, zar, kare kare piyon hareketi, eve gönderme anı, kazanan.
 - Telefon: takımın zarı + piyon düğmeleri (büyük dokunma hedefi); oy sonrası ve
   hamle sırasında `PlayerStageScreen`.
-- Tur başına 2 oda yazımı. 40 telefon × 18 tur için kaba hesap: ~1.500 oda
+- Tur başına 2 oda yazımı. 40 telefon × 18 tur (çoğu oyundan uzun) için kaba hesap: ~1.500 oda
   okuması + ~720 oy yazımı + host'un ~720 oy okuması (Spark günlük sınırı 50 bin
   okuma / 20 bin yazma). `e2e/cost.spec.ts` ile ölçülecek.
 
@@ -119,7 +119,7 @@ Telefonda video yok. Bütçe: ilk yük ≤ 385 KB gz, GPU'suz TV 1080p ≥ 24 fp
 | Ad | **HENGAME NOVA** (üç dilde aynı) | HENGAME KERVAN · HENGAME HALKA |
 | Takım | 4 takım, otomatik dengeli | Burç seçimiyle element takımı (#384 sonrası) |
 | Piyon | Takım başına 2, 24 kare | 3 piyon, ikisi eve (daha uzun, daha çok seçim) |
-| Süre | 18 tur sınırı (~6–7,5 dk) | 14 tur (~5 dk) · 22 tur (~8–9 dk) |
+| Süre | **27 tur sınırı** (karar 15.12.2026; taslakta 18) | gerçek etkisi §8'de |
 | Ödül | Yalnız gece ligi puanı | Kazanan takımın her üyesine mekan ödülü (takım 10 kişi olabilir) |
 
 ## 8. Ölçümler (17.11.2026, yerel)
@@ -135,8 +135,13 @@ Telefonda video yok. Bütçe: ilk yük ≤ 385 KB gz, GPU'suz TV 1080p ≥ 24 fp
 | Birim / kural / uçtan uca | 364 / 98 / 20 geçti (sapan testi kilitli, atlanıyor) | hepsi yeşil |
 
 Tur süresi tahminden (~20–25 sn) kısa çıktı: en uzun tur oy süresi (8 sn) +
-oynatma (~6–8 sn) ≈ 15 sn. 18 tur sınırıyla oyun ~3–4,5 dk + açılış (~10 sn)
-sürer; 6–8 dk isteniyorsa `RACE_MAX_ROUNDS` 26–28 yapılabilir (tek sabit).
+oynatma (~6–8 sn) ≈ 15 sn. 18 tur sınırıyla en uzun oyun ~3–4,5 dk + açılış (~10 sn).
+
+**15.12.2026: sınır 27'ye çıkarıldı** (`RACE_MAX_ROUNDS`); en uzun oyun ~4,5–7 dk.
+Sınır yalnız bitmemiş oyunu uzatır, tipik oyunu değil: koddaki `resolveRound` ile
+oy verilmeden 5.000'er oyunda (2, 3 ve 4 takım) ortanca 13, %90'ı 17 tur; ortalama
+13,6'dan 13,7 tura çıktı. Tipik oyunu uzatmak için tahta ya da piyon sayısı
+(ör. 3 piyon, ikisi eve) değişmeli.
 
 Kare hızı turları makine %40–65 CPU yükündeyken alındı (aynı makinede başka
 işler çalışıyordu). %65–87 yükte NOVA ve quiz birlikte 21 fps'e düştü; o turlar
