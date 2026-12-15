@@ -27,13 +27,18 @@ import { getJoinAddress } from "../../../lib/roomUrls";
 import { JoinQr } from "../../../components/JoinQr";
 
 /** QR kartının altında 1080'lik tuvale kaydırmasız sığan misafir satırı. */
-const DASHBOARD_LIST_MAX = 5;
+const DASHBOARD_LIST_MAX = 4;
 
 /**
  * Kart sırası: oynanabilir modlar önce, kilitliler sonda (sıralama
  * kararlı; grup içinde katalog sırası korunur).
  */
 const GAMES = [...GAME_CARDS].sort((a, b) => Number(Boolean(a.isComingSoon)) - Number(Boolean(b.isComingSoon)));
+/** Kilitliler alttaki ince şeritte: yeni oyun oynanabilir kartları sıkıştırmasın. */
+const PLAYABLE = GAMES.filter((g) => !g.isComingSoon);
+const LOCKED = GAMES.filter((g) => g.isComingSoon);
+/** Üçüncü satır gerekince (5+ oyun) kart yalnız simge ve adı gösterir; taşma olmaz. */
+const COMPACT_CARDS = PLAYABLE.length > 4;
 
 interface HostDashboardProps {
   room: Room;
@@ -189,6 +194,8 @@ export function HostDashboard({ room, players, updateRoomStatus }: HostDashboard
   const [ranks, setRanks] = useState(() => ({ key: orderKey, prev: order, cur: order }));
   if (ranks.key !== orderKey) setRanks({ key: orderKey, prev: ranks.cur, cur: order });
   const deltas = rankDeltas(ranks.prev, ranks.cur);
+  // Sığmayınca son satır "+N" özetine ayrılır; liste kartın altında kesilmesin.
+  const listRows = players.length > DASHBOARD_LIST_MAX ? DASHBOARD_LIST_MAX - 1 : DASHBOARD_LIST_MAX;
 
   return (
     <TVScaleFrame>
@@ -206,8 +213,7 @@ export function HostDashboard({ room, players, updateRoomStatus }: HostDashboard
           <div className="flex flex-col gap-6 min-h-0">
             <div className="surface rounded-3xl p-8 flex flex-col items-center text-center">
               <h3 className="text-4xl font-extrabold text-ink tracking-tight">{t("dashboard.joinTitle")}</h3>
-              <p className="mt-2 text-2xl text-ink-2 leading-snug text-balance">{t("dashboard.joinBody")}</p>
-              <div className="mt-6">
+              <div className="mt-5">
                 <JoinQr roomCode={room.code} size={320} testId="join-qr" />
               </div>
               <p className="mt-4 text-2xl text-ink-2 break-all">{getJoinAddress()}</p>
@@ -237,7 +243,7 @@ export function HostDashboard({ room, players, updateRoomStatus }: HostDashboard
                 {players.length === 0 ? (
                   <div className="text-ink-3 text-2xl text-center mt-8">{t("dashboard.waiting")}</div>
                 ) : (
-                  leaderboard.slice(0, DASHBOARD_LIST_MAX).map((p, i) => (
+                  leaderboard.slice(0, listRows).map((p, i) => (
                     <motion.div
                       key={p.id}
                       layout
@@ -264,49 +270,68 @@ export function HostDashboard({ room, players, updateRoomStatus }: HostDashboard
                     </motion.div>
                   ))
                 )}
-                {players.length > DASHBOARD_LIST_MAX && (
-                  <p className="pt-1 text-2xl text-ink-3">{t("common.morePlayers", players.length - DASHBOARD_LIST_MAX)}</p>
+                {players.length > listRows && (
+                  <p className="pt-1 text-2xl text-ink-3">{t("common.morePlayers", players.length - listRows)}</p>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Oyun seçimi (personel): dört kart, karusel yok */}
+          {/* Oyun seçimi (personel): oynanabilir kartlar, altta kilitliler */}
           <div className="flex flex-col min-h-0">
             <h2 className="text-3xl font-semibold text-ink-2 mb-6">{t("host.selectGame")}</h2>
-            <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-6">
-              {GAMES.map((game) => (
+            <div className="flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-6">
+              {PLAYABLE.map((game) => (
                 <button
                   key={game.id}
                   type="button"
                   onClick={() => handleStartGame(game.id)}
-                  // Kilitli kart tıklanabilir kalır (yalnız uyarı sesi): ad
-                  // ekran okuyucuya ve testlere "(Locked)" ile duyurulur.
-                  aria-label={`${game.titlePrefix} ${game.titleHighlight}${game.isComingSoon ? " (Locked)" : ""}`}
-                  className={`group surface rounded-3xl p-8 flex flex-col text-left transition-colors ${
-                    game.isComingSoon ? "opacity-50 cursor-not-allowed" : "hover:border-accent/60"
-                  }`}
+                  aria-label={`${game.titlePrefix} ${game.titleHighlight}`}
+                  className="group surface rounded-3xl p-7 min-h-0 flex flex-col text-left transition-colors hover:border-accent/60"
                 >
                   <div className="flex items-center justify-between">
                     <span className="w-20 h-20 rounded-2xl bg-surface-2 flex items-center justify-center text-accent">
                       <GameAnimatedLogo game={game.id} size="md" className="w-12 h-12" />
                     </span>
                     <span className="text-2xl text-ink-3">
-                      {game.isComingSoon ? t("dashboard.comingSoon", "BALD VERFÜGBAR") : t(GAME_CATEGORY_KEY[game.category])}
+                      {t(GAME_CATEGORY_KEY[game.category])}
                     </span>
                   </div>
-                  <h3 className="mt-6 text-5xl font-extrabold text-ink tracking-tight">
+                  <h3 className="mt-4 text-5xl font-extrabold text-ink tracking-tight">
                     {game.titlePrefix} <span className="text-accent">{game.titleHighlight}</span>
                   </h3>
-                  <p className="mt-3 text-2xl text-ink-2 leading-snug line-clamp-3">{t(game.descKey)}</p>
-                  {!game.isComingSoon && (
-                    <span className="mt-auto pt-4 text-2xl font-semibold text-ink-3 group-hover:text-accent transition-colors">
-                      {t("dashboard.startSession", "SESSION STARTEN")} →
-                    </span>
+                  {!COMPACT_CARDS && (
+                    <>
+                      <p className="mt-2 text-2xl text-ink-2 leading-snug line-clamp-2">{t(game.descKey)}</p>
+                      <span className="mt-auto pt-3 text-2xl font-semibold text-ink-3 group-hover:text-accent transition-colors">
+                        {t("dashboard.startSession", "SESSION STARTEN")} →
+                      </span>
+                    </>
                   )}
                 </button>
               ))}
             </div>
+            {LOCKED.length > 0 && (
+              <div className="mt-6 flex gap-6">
+                {LOCKED.map((game) => (
+                  <button
+                    key={game.id}
+                    type="button"
+                    onClick={() => handleStartGame(game.id)}
+                    // Kilitli kart tıklanabilir kalır (yalnız uyarı sesi): ad
+                    // ekran okuyucuya ve testlere "(Locked)" ile duyurulur.
+                    aria-label={`${game.titlePrefix} ${game.titleHighlight} (Locked)`}
+                    className="flex-1 min-w-0 surface rounded-2xl h-20 px-6 flex items-center gap-4 text-left opacity-60 cursor-not-allowed"
+                  >
+                    <GameAnimatedLogo game={game.id} size="sm" />
+                    <span className="flex-1 truncate text-2xl font-semibold text-ink">
+                      {game.titlePrefix} {game.titleHighlight}
+                    </span>
+                    <span className="text-2xl text-ink-3">{t("dashboard.comingSoon", "BALD VERFÜGBAR")}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
