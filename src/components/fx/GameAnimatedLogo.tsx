@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { GameType } from "../../types/database";
 
 interface GameAnimatedLogoProps {
@@ -36,7 +37,8 @@ export function GameAnimatedLogo({
   );
 }
 
-function renderGameEmblem(game: GameType) {
+/** Dönüş tipi açık: amblemi olmayan yeni oyun derleme hatası verir, boş kutu çizmez. */
+function renderGameEmblem(game: GameType): ReactElement {
   switch (game) {
     case "scattegories":
       return <ArenaLogo />;
@@ -44,6 +46,10 @@ function renderGameEmblem(game: GameType) {
       return <QuizLogo />;
     case "bomb":
       return <BombLogo />;
+    case "race":
+      return <NovaLogo />;
+    case "slingshot":
+      return <SlingshotLogo />;
   }
 }
 
@@ -170,6 +176,35 @@ function BombLogo() {
       >
         !
       </text>
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   4. HENGAME NOVA - Çember tahta, dört takım biçimi, yıldız
+   ───────────────────────────────────────────────────────────── */
+function NovaLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="currentColor">
+      <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.45" />
+      <polygon points="50,3 60,20 40,20" />
+      <rect x="80" y="42" width="16" height="16" rx="2" />
+      <circle cx="50" cy="88" r="9" />
+      <polygon points="12,39 22,50 12,61 2,50" />
+      <path d="M50 32 L55 45 L68 50 L55 55 L50 68 L45 55 L32 50 L45 45 Z" fill="#ffffff" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   5. YÖRÜNGE SAPANI - Sapan
+   ───────────────────────────────────────────────────────────── */
+function SlingshotLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="none" stroke="currentColor" strokeLinecap="round">
+      <path d="M50 90 V58 M50 58 C32 52 26 38 26 18 M50 58 C68 52 74 38 74 18" strokeWidth="8" />
+      <path d="M26 22 Q50 46 74 22" strokeWidth="3" strokeOpacity="0.6" />
+      <circle cx="50" cy="32" r="8" fill="#ffffff" stroke="none" />
     </svg>
   );
 }
