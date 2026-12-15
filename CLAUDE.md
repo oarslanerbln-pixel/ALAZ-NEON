@@ -8,7 +8,8 @@ ekranını, misafirler QR ile telefondan **player** ekranını açar. Backend yo
 Yığın: React 19 + TypeScript + Vite 7 + Tailwind 4 + Firebase 12 + Framer Motion.
 
 Oyun kataloğu bilerek dar: oynanabilir modlar HENGAME ARENA (`scattegories`),
-QUIZ ve BOMB; YÖRÜNGE SAPANI (`slingshot`) kodda ama kilitli (`isComingSoon`).
+QUIZ, BOMB ve NOVA (`race`, zarlı takım yarışı; `docs/yaris-oyunu.md`);
+YÖRÜNGE SAPANI (`slingshot`) kodda ama kilitli (`isComingSoon`).
 Kaldırılan modlar ve gerekçesi: `docs/game-design-review.md` §1.
 
 ## Komutlar
@@ -83,6 +84,7 @@ Bunları baştan sona okuma, hedefli `grep` ile gir:
 
 Ayrıntılı kodlama standartları: `docs/coding-standards.md`.
 Görsel dil (tokenlar, tek vurgu rengi, TV'de min. 24 px, yasaklar): `docs/motion-system.md` §6.
+Güvenlik modeli ve yeni oyun kontrol listesi: `docs/guvenlik.md` (cevap yalnız `lib/answerWrites` ile yazılır).
 Oyun kataloğu, gecelik skor ekonomisi ve yol haritası: `docs/game-design-review.md`.
 Onaylı görsel yön ("Lounge") ve faz planı: `docs/superpowers/specs/2026-11-15-lounge-yon-design.md`.
 Ödülü yalnızca personel oturumu yazar (`lib/rewards` → `canGrantRewards`); profil (`users`) yalnızca sahibine, cevaplar (`answers`) sahibine ve host'a okunur.

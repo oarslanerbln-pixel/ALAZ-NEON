@@ -5,7 +5,7 @@ import {
   assertSucceeds,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, setDoc, updateDoc, addDoc, collection, getDoc, getDocs, deleteDoc, query, where, increment } from "firebase/firestore";
+import { doc, setDoc, updateDoc, addDoc, collection, getDoc, getDocs, deleteDoc, query, where, increment, serverTimestamp } from "firebase/firestore";
 import { beforeAll, afterAll, beforeEach, describe, it } from "vitest";
 
 /**
@@ -1010,5 +1010,108 @@ describe("denetim 2026-10 — misafir konsolu", () => {
       await seedReward("claimed");
       await assertFails(updateDoc(doc(asVenueOwner(), "rewards", REWARD_ID), { status: "available" }));
     });
+  });
+});
+
+describe("NOVA — zar ve tahta host'ta, oy answers'ta", () => {
+  beforeEach(() => seed());
+
+  const vote = (pawn: string) => ({
+    room_id: ROOM_ID,
+    player_id: PLAYER_ID,
+    round_letter: "race-1-1",
+    data: { type: "race_vote", pawn },
+  });
+
+  it("oyuncu zarı ya da tahtayı (race) yazamaz", async () => {
+    await assertFails(updateDoc(doc(asPlayer(), "rooms", ROOM_ID), { race: { dice: { fire: 6 } } }));
+    await assertFails(updateDoc(doc(asPlayer(), "rooms", ROOM_ID), { status: "race_finished" }));
+  });
+
+  it("host tahtayı yazabilir", async () => {
+    await assertSucceeds(
+      updateDoc(doc(asHost(), "rooms", ROOM_ID), { status: "race_vote", race: { round: 1, dice: { fire: 3 }, pawns: { fire: [0, 0] } } }),
+    );
+  });
+
+  it("oyuncu tur başına tek oy verir: sabit kimlikli ikinci yazım reddedilir", async () => {
+    const ref = doc(asPlayer(), "answers", `${ROOM_ID}_${PLAYER_ID}_race-1-1`);
+    await assertSucceeds(setDoc(ref, vote("0")));
+    await assertFails(setDoc(ref, vote("1")));
+  });
+
+  it("oyuncu başkasının adına oy veremez", async () => {
+    await assertFails(
+      setDoc(doc(asPlayer(), "answers", `${ROOM_ID}_${OTHER_PLAYER_ID}_race-1-1`), { ...vote("0"), player_id: OTHER_PLAYER_ID }),
+    );
+  });
+});
+
+describe("sertleştirme — kanıtlanmış saldırılar (12.2026)", () => {
+  const answer = (over: Record<string, unknown> = {}) => ({
+    room_id: ROOM_ID,
+    player_id: PLAYER_ID,
+    round_letter: "0",
+    data: { selectedOption: "A", responseTimeSec: 3.2 },
+    created_at: serverTimestamp(),
+    ...over,
+  });
+  const send = (over: Record<string, unknown> = {}) => addDoc(collection(asPlayer(), "answers"), answer(over));
+
+  beforeEach(async () => {
+    await seed();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "rooms", "room-b"), { code: "WXYZ", host_uid: STRANGER_UID, status: "lobby" });
+      await setDoc(doc(ctx.firestore(), "rooms", "room-closed"), { code: "KAPA", host_uid: HOST_UID, status: "closed" });
+      await setDoc(doc(ctx.firestore(), "players", "player-b"), { room_id: "room-b", uid: "uid-b", nickname: "B" });
+    });
+  });
+
+  it("ortak zarf (metin + sayı içerik, sunucu damgası) kabul edilir", () => assertSucceeds(send()));
+  it("eski Arena telefonlarının metin tarihi geçişte kabul edilir", () =>
+    assertSucceeds(send({ created_at: new Date().toISOString() })));
+  it("cevap başka bir odaya yazılamaz", () => assertFails(send({ room_id: "room-b" })));
+  it("cevap zamanı geriye alınamaz (hız bonusu)", () => assertFails(send({ created_at: new Date(0) })));
+  it("tanımsız alan ve aşırı büyük içerik reddedilir", async () => {
+    await assertFails(send({ hack: 1 }));
+    await assertFails(send({ data: { x: "y".repeat(8_001) } }));
+    await assertFails(send({ data: { x: { nested: "y".repeat(20_000) } } }));
+    await assertFails(send({ round_letter: "r".repeat(65) }));
+  });
+
+  it("oda damgasını sunucu yazar; uydurma tarihle oda açılamaz", async () => {
+    const room = { code: "ABCD", host_uid: PLAYER_UID, status: "night_lobby", created_at: Date.now() };
+    await assertSucceeds(addDoc(collection(asPlayer(), "rooms"), { ...room, opened_at: serverTimestamp() }));
+    await assertSucceeds(addDoc(collection(asPlayer(), "rooms"), room));
+    await assertFails(addDoc(collection(asPlayer(), "rooms"), { ...room, opened_at: new Date(0) }));
+  });
+  it("host odasının kodunu, sahibini ve damgasını sonradan değiştiremez", async () => {
+    const ref = doc(testEnv.authenticatedContext(HOST_UID).firestore(), "rooms", ROOM_ID);
+    await assertSucceeds(updateDoc(ref, { status: "playing" }));
+    await assertFails(updateDoc(ref, { code: "WXYZ" }));
+    await assertFails(updateDoc(ref, { host_uid: STRANGER_UID }));
+    await assertFails(updateDoc(ref, { opened_at: new Date(0) }));
+  });
+
+  it("olmayan ya da kapanmış odaya katılınamaz", async () => {
+    const join = (room_id: string) =>
+      addDoc(collection(asPlayer(), "players"), { room_id, nickname: "G", uid: PLAYER_UID, total_score: 0, night_score: 0 });
+    await assertSucceeds(join(ROOM_ID));
+    await assertFails(join("yok"));
+    await assertFails(join("room-closed"));
+  });
+
+  it("bomba: kısa tek kelime, aynı odadan hedef; kelimeler silinemez", async () => {
+    await seed({ status: "bomb_active", bomb_target_player: PLAYER_ID, used_words: ["elma"] });
+    const ref = doc(asPlayer(), "rooms", ROOM_ID);
+    await assertFails(updateDoc(ref, { used_words: ["elma", "z".repeat(61)] }));
+    await assertFails(updateDoc(ref, { used_words: ["elma", "a", "b"] }));
+    await assertFails(updateDoc(ref, { used_words: [] }));
+    await assertFails(updateDoc(ref, { bomb_target_player: "yok" }));
+    await assertFails(updateDoc(ref, { bomb_target_player: "player-b" }));
+    await assertFails(updateDoc(ref, { previous_bomb_target_player: OTHER_PLAYER_ID, bomb_target_player: OTHER_PLAYER_ID }));
+    await assertSucceeds(
+      updateDoc(ref, { previous_bomb_target_player: PLAYER_ID, bomb_target_player: OTHER_PLAYER_ID, used_words: ["elma", "armut"] }),
+    );
   });
 });

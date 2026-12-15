@@ -83,9 +83,9 @@ jobs:
 
   e2e:
     name: Uçtan uca kafe senaryosu (Playwright + emulator)
-    # ubuntu-latest 26.04'e geçti; Playwright 1.56 orada Chromium kuramıyor
-    # ("does not support chromium on ubuntu26.04-x64"). Playwright yükseltilince
-    # ubuntu-latest'e dönülebilir.
+    # ubuntu-latest 26.04'e geçti; Playwright 1.56 orada tarayıcı kuramıyor
+    # ("does not support chromium on ubuntu26.04"). Playwright yükseltilene
+    # kadar desteklenen sürüme sabit.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 

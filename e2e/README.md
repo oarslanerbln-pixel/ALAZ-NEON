@@ -17,7 +17,7 @@ C: diski doluysa tarayıcıları ve emülatör jar'ını başka diske alın:
 
 | Parça | Ne yapar |
 |---|---|
-| `firebase emulators:exec --only auth,firestore --project demo-hurrem-e2e` | Auth (9099) ve Firestore (8080) emülatörü; `demo-` projesi gerçek bir projeye hiç bağlanmaz |
+| `firebase emulators:exec --only auth,firestore --project demo-hengame-e2e` | Auth (9099) ve Firestore (8080) emülatörü; `demo-` projesi gerçek bir projeye hiç bağlanmaz |
 | `e2e/support/firestore-meter.mjs` (8081) | Emülatörün önünde sayaçlı vekil: faturalanan okuma/yazmaları sayar; `POST /__meter/drop-next-answer-ack` bir sonraki cevabın onayını düşürür |
 | `npm run build:e2e` + `vite preview` (4173) | Üretim paketi, `VITE_FIREBASE_EMULATOR_HOST` ile emülatöre bağlı (`src/lib/firebase.ts`, yalnız `demo-` projede açılır) |
 | `e2e/support/devices.ts` | Telefon/TV bağlamları; localhost dışına giden her isteği engeller (üretim Firebase, TTS, CDN) |
@@ -28,10 +28,12 @@ C: diski doluysa tarayıcıları ve emülatör jar'ını başka diske alın:
 
 - `cafe-night.spec.ts` — QR → lobi → quiz → kazanan TV'de → gece lobisi →
   QR'sız aynı profille sonraki oyun.
-- `game-modes.spec.ts` — açık her mod bir tur (Arena, Quiz, Bomb), aynı gece
-  ikinci quiz; karuselde yalnız üç oynanabilir mod ve tek kilitli kart
+- `game-modes.spec.ts` — Arena, Quiz ve Bomb birer tur, aynı gece
+  ikinci quiz; karuselde yalnız dört oynanabilir mod ve tek kilitli kart
   (YÖRÜNGE SAPANI), kilitli kartın başlatılamaması. Sapanın tur testi kilit
   açılana kadar `test.skip`.
+- `nova.spec.ts` — HENGAME NOVA: oy, hamle, eve gönderme, kazanan takım ve
+  gece ligi puanı; iki oyuncuyla oysuz tur, erken bitirme, tekrar oynama.
 - `resilience.spec.ts` — wifi kopması, sayfa yenileme, geç katılım, aynı
   takma ad, telefon kilidi (CDP ile sayfa dondurma), host'un hızlı geçtiği
   yavaş telefonlar (4× CPU kısıtı), cevap onayının yolda kaybolması (vekilde

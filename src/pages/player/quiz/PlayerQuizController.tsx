@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { collection, addDoc, query, where, getDocs, limit, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, limit } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
-import { retentionExpiry } from "../../../lib/retention";
+import { submitAnswer } from "../../../lib/answerWrites";
 import { isAlreadyExists } from "../../../lib/errors";
 import { AnimatePresence, motion } from "framer-motion";
 import { SoundManager, sounds } from "../../../lib/audio";
@@ -119,16 +119,11 @@ export function PlayerQuizController({ room, player }: PlayerQuizControllerProps
 
     try {
       const questionIndexStr = (room.current_question_index ?? 0).toString();
-      await addDoc(collection(db, "answers"), {
-        room_id: room.id,
-        player_id: player.id,
-        round_letter: questionIndexStr,
-        data: {
-          selectedOption: option,
-          responseTimeSec: Number(elapsed),
-        },
-        created_at: serverTimestamp(),
-        expires_at: retentionExpiry(),
+      await submitAnswer({
+        roomId: room.id,
+        playerId: player.id,
+        round: questionIndexStr,
+        data: { selectedOption: option, responseTimeSec: Number(elapsed) },
       });
       haptics.success();
     } catch (err) {
