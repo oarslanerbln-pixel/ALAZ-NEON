@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 
 import { RaceDie } from "../../../components/race/RaceDie";
 import { pawnAsset } from "../../../components/race/raceAssets";
 import { RaceGlyph } from "../../../components/race/RaceGlyph";
 import { useLocale } from "../../../hooks/useLocale";
 import { countdownDeadline, remainingMs } from "../../../lib/countdown";
-import { db } from "../../../lib/firebase";
 import { gameTitle } from "../../../lib/gameCatalog";
 import { haptics } from "../../../lib/haptics";
 import {
@@ -21,7 +19,7 @@ import {
   type RaceState,
   type RaceTeamId,
 } from "../../../lib/race";
-import { retentionExpiry } from "../../../lib/retention";
+import { submitAnswer } from "../../../lib/answerWrites";
 import { PlayerStageScreen } from "../components/PlayerStageScreen";
 import type { PlayerGameProps } from "../gameControllers";
 
@@ -79,14 +77,13 @@ export function PlayerRaceController({ room, player }: PlayerGameProps) {
     if (!race || status !== "race_vote" || votedKey === roundKey) return;
     setVotedKey(roundKey);
     // Belge kimliği sabit: aynı tura ikinci oy "güncelleme" olur ve kural reddeder.
-    setDoc(doc(db, "answers", `${room.id}_${player.id}_${roundKey}`), {
-      room_id: room.id,
-      player_id: player.id,
-      round_letter: roundKey,
-      round_index: race.round,
+    submitAnswer({
+      id: `${room.id}_${player.id}_${roundKey}`,
+      roomId: room.id,
+      playerId: player.id,
+      round: roundKey,
+      roundIndex: race.round,
       data: { type: "race_vote", pawn: String(pawn) },
-      created_at: serverTimestamp(),
-      expires_at: retentionExpiry(),
     }).catch((err) => console.warn("[PlayerRace] Oy gönderilemedi:", err));
   };
 

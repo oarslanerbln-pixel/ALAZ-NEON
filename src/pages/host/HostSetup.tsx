@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { collection, addDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import { retentionExpiry } from "../../lib/retention";
 import { allocateRoomCode } from "../../lib/roomQueries";
@@ -42,6 +42,8 @@ export function HostSetup() {
           game_mode: "individual",
           locale: locale,
           created_at: Date.now(),
+          // Aynı kodlu sahte oda misafir çekemesin (bkz. pickJoinableRoom).
+          opened_at: serverTimestamp(),
           // Firestore TTL politikasi bu alana bakip dokumani siliyor
           // (bkz. lib/retention.ts ve README).
           expires_at: retentionExpiry(),

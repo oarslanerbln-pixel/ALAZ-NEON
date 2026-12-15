@@ -24,3 +24,16 @@ export function toMillis(
   }
   return Date.now();
 }
+
+/**
+ * Cevapların geliş sırası. Sunucu damgası (Timestamp) her zaman önce gelir:
+ * metin tarih telefonun kendi saatidir, geriye alınıp hız bonusu
+ * kapılabiliyordu. Metinler kendi aralarında eskisi gibi sıralanır.
+ */
+export function compareArrival(
+  a: { created_at?: string | Timestamp | FieldValue | null },
+  b: { created_at?: string | Timestamp | FieldValue | null },
+): number {
+  const untrusted = (v: unknown) => Number(!(v instanceof Timestamp));
+  return untrusted(a.created_at) - untrusted(b.created_at) || toMillis(a.created_at) - toMillis(b.created_at);
+}

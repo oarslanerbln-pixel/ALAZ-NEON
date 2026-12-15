@@ -1,6 +1,6 @@
 import { normalizeTL } from "./stringUtils";
 import { getSimilarity } from "./fuzzyMatch";
-import { toMillis } from "./timestamps";
+import { compareArrival } from "./timestamps";
 import { containsProfanity } from "./profanity";
 import { analyzeGibberish } from "./wordValidation";
 import { foldForLookup, judgeAnswer, type AnswerJudgement } from "./answerLanguage";
@@ -42,7 +42,7 @@ export function calculateRoundScores(
   // submission, mirroring the same guard already used for quiz scoring.
   const seenPlayers = new Set<string>();
   const rawAnswers = [...allAnswers]
-    .sort((a, b) => toMillis(a.created_at) - toMillis(b.created_at))
+    .sort(compareArrival)
     .filter((answer) => {
       if (seenPlayers.has(answer.player_id)) return false;
       seenPlayers.add(answer.player_id);

@@ -1,3 +1,4 @@
+import { secureRandom } from "./secureRandom";
 import type { QuizQuestion } from "../types/database";
 import { topicOf } from "./quizTopics";
 import { trQuestions } from "./quiz/questions.tr";
@@ -19,7 +20,7 @@ export interface QuizSelectionOptions {
 function shuffle<T>(arr: readonly T[]): T[] {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(secureRandom() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;

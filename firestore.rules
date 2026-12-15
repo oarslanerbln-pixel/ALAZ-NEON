@@ -49,10 +49,20 @@ service cloud.firestore {
     // Yalnızca bombayı TUTAN oyuncu: eskiden giriş yapmış herkes (odada
     // olmayan biri bile) bombayı istediği kişiye yönlendirebiliyor, fitili
     // kısaltabiliyor ve used_words'e TV'de görünen her şeyi yazabiliyordu.
-    function isBombPass() {
+    // Paslama en çok bir kelime ekler (TV'de görünür: kısa metin), önceki
+    // kelimeleri silemez; hedef aynı odada gerçek bir oyuncudur, önceki tutan
+    // da paslayanın kendisidir.
+    function isBombPass(roomId) {
+      let before = resource.data.get('used_words', []);
+      let after = request.resource.data.get('used_words', []);
       return resource.data.status == 'bomb_active' &&
         touchesOnly(['previous_bomb_target_player', 'bomb_target_player', 'used_words']) &&
-        get(/databases/$(database)/documents/players/$(resource.data.bomb_target_player)).data.uid == request.auth.uid;
+        get(/databases/$(database)/documents/players/$(resource.data.bomb_target_player)).data.uid == request.auth.uid &&
+        get(/databases/$(database)/documents/players/$(request.resource.data.bomb_target_player)).data.room_id == roomId &&
+        (!changedKeys().hasAny(['previous_bomb_target_player']) ||
+          request.resource.data.previous_bomb_target_player == resource.data.bomb_target_player) &&
+        after is list && after.hasAll(before) && after.size() <= before.size() + 1 &&
+        (after.size() == 0 || (after[after.size() - 1] is string && after[after.size() - 1].size() <= 60));
     }
 
     match /rooms/{roomId} {
@@ -60,7 +70,13 @@ service cloud.firestore {
       allow read: if true;
 
       // Only authenticated users can create a room. The creator must set themselves as the host.
-      allow create: if isAuth() && request.resource.data.host_uid == request.auth.uid;
+      // `opened_at` sunucu saatidir, uydurulamaz: aynı kodu taşıyan odalardan
+      // ilk açılan kazanır (lib/roomCodes → pickJoinableRoom). Eskiden en yeni
+      // `created_at` kazanıyordu; isteyen mekanın koduyla ileri tarihli bir
+      // oda açıp misafirleri kendi odasına çekebiliyordu.
+      allow create: if isAuth() && request.resource.data.host_uid == request.auth.uid &&
+        request.resource.data.code is string && request.resource.data.code.size() <= 8 &&
+        request.resource.data.get('opened_at', request.time) == request.time;
 
       // The host owns the room and may change anything in it. The only room
       // write a player makes is passing the bomb (pinned to its field
@@ -69,8 +85,11 @@ service cloud.firestore {
       // removed modes (sensor buzzer, overload deflect, echo votes, pulse
       // taps) are denied again.
       allow update: if isAuth() && (
-        resource.data.host_uid == request.auth.uid ||
-        isBombPass()
+        // Kimlik alanları sabit: oda açıldıktan sonra kodunu başka bir
+        // mekanın koduna çeviremez, başkasına devredemez.
+        (resource.data.host_uid == request.auth.uid &&
+          !changedKeys().hasAny(['code', 'host_uid', 'opened_at'])) ||
+        isBombPass(roomId)
       );
 
       // Only the host can delete the room.
@@ -105,7 +124,8 @@ service cloud.firestore {
           d.room_id is string &&
           d.nickname is string && d.nickname.size() > 0 && d.nickname.size() <= 40 &&
           d.get('total_score', 0) == 0 &&
-          d.get('night_score', 0) == 0;
+          d.get('night_score', 0) == 0 &&
+          get(/databases/$(database)/documents/rooms/$(d.room_id)).data.status != 'closed';
       }
       allow create: if isAuth() && isValidJoin();
 
@@ -219,9 +239,26 @@ service cloud.firestore {
       // player document must actually belong to them (uid match). This was
       // previously unmatched by any rule, which meant Firestore's default-deny
       // silently rejected every answer submission in every game mode.
-      allow create: if isAuth() &&
-        request.resource.data.player_id is string &&
-        get(/databases/$(database)/documents/players/$(request.resource.data.player_id)).data.uid == request.auth.uid;
+      //
+      // Biçim tek yerde: bütün oyunlar lib/answerWrites ile aynı zarfı yazar,
+      // oyuna özgü içerik `data` haritasındadır. Yeni oyun bu kuralı
+      // değiştirmeden korunur (bkz. docs/guvenlik.md).
+      function isValidAnswer() {
+        let d = request.resource.data;
+        let player = get(/databases/$(database)/documents/players/$(d.player_id)).data;
+        return d.keys().hasOnly(['room_id', 'player_id', 'round_letter', 'round_index', 'data', 'created_at', 'expires_at']) &&
+          player.uid == request.auth.uid &&
+          // Cevap yalnız oyuncunun KENDİ odasına: başka odanın host'u okumasın.
+          player.room_id == d.room_id &&
+          d.round_letter is string && d.round_letter.size() <= 64 &&
+          d.data is map && d.data.size() <= 40 &&
+          d.data.values().join('').size() <= 8000 &&
+          // Hız bonusu geliş sırasına göre: zamanı sunucu yazar. Metin yalnız
+          // yayın geçişindeki eski Arena telefonları için; host onu sona atar.
+          (d.get('created_at', request.time) == request.time ||
+            (d.created_at is string && d.created_at.size() <= 40));
+      }
+      allow create: if isAuth() && request.resource.data.player_id is string && isValidAnswer();
 
       // Answers are never edited after submission, only cleared out by the host
       // between rounds/games.
