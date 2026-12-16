@@ -48,6 +48,8 @@ function renderGameEmblem(game: GameType): ReactElement {
       return <BombLogo />;
     case "race":
       return <NovaLogo />;
+    case "tray":
+      return <TrayLogo />;
     case "slingshot":
       return <SlingshotLogo />;
   }
@@ -197,7 +199,23 @@ function NovaLogo() {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   5. YÖRÜNGE SAPANI - Sapan
+   5. SON BARDAK - Eğilen tepside iki bardak
+   ───────────────────────────────────────────────────────────── */
+function TrayLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="currentColor">
+      <g transform="rotate(-9 50 70)">
+        <rect x="6" y="68" width="88" height="8" rx="4" />
+        <path d="M24 66 L20 34 H42 L38 66 Z" fill="#ffffff" />
+        <path d="M54 66 L50 18 H78 L74 66 Z" fillOpacity="0.55" />
+      </g>
+      <path d="M50 78 V92 M36 92 H64" stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   6. YÖRÜNGE SAPANI - Sapan
    ───────────────────────────────────────────────────────────── */
 function SlingshotLogo() {
   return (

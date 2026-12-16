@@ -180,6 +180,11 @@ export function HostDashboard({ room, players, updateRoomStatus }: HostDashboard
       extraUpdates = { ...extraUpdates, race: null };
     }
 
+    if (game === "tray") {
+      initialStatus = "tray_intro";
+      extraUpdates = { ...extraUpdates, tray: null };
+    }
+
     await updateRoomStatus(initialStatus, extraUpdates);
   };
 

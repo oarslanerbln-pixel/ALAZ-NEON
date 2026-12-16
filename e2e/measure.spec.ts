@@ -10,7 +10,7 @@ import {
   type Phone,
 } from "./support/cafe";
 import { playQuiz, returnToNightLobby, skipHostTutorial, wrongOption } from "./support/games";
-import { adminGet, clearAuth, clearFirestore, meterRead, meterReset } from "./support/emulator";
+import { adminGet, adminUpdate, clearAuth, clearFirestore, meterRead, meterReset } from "./support/emulator";
 import { recordMetric, summarize } from "./support/metrics";
 
 /**
@@ -219,6 +219,21 @@ test("TV kare hızı ve taşma — 1080p ve 4K", async ({ browser }) => {
     await startGameFromDashboard(tv.page, "NOVA");
     await expect.poll(async () => (await adminGet(`rooms/${tv.roomId}`))?.status, { timeout: 60_000 }).toMatch(/race_vote|race_move/);
     await sample("novaBoard");
+
+    // SON BARDAK: garson, sekiz bardak ve en yüksek sallanma (tuvalin en ağır hali).
+    await returnToNightLobby(tv);
+    await startGameFromDashboard(tv.page, "SON BARDAK");
+    await expect.poll(async () => (await adminGet(`rooms/${tv.roomId}`))?.status, { timeout: 60_000 }).toBe("tray_vote");
+    const tray = (await adminGet(`rooms/${tv.roomId}`))?.tray as Record<string, unknown> & { play: Record<string, unknown> };
+    await adminUpdate(`rooms/${tv.roomId}`, {
+      tray: {
+        ...tray,
+        play: { ...tray.play, load: 18 },
+        glasses: ["heavy", "light", "heavy", "light", "heavy", "light", "heavy", "light"],
+        vote_ends_at: Date.now() + 120_000,
+      },
+    });
+    await sample("trayStage");
     // --headed + E2E_GPU=1: makinenin gerçek GPU'su; başsız: yazılım çizimi
     // (SwiftShader) — GPU'su zayıf bir TV kutusuna daha yakın.
     recordMetric(process.env.E2E_GPU ? "tvFrames_gpu" : "tvFrames_software", results);
