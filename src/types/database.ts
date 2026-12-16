@@ -2,6 +2,7 @@
 import type { Locale } from "../lib/i18n";
 import type { FieldValue, Timestamp } from "firebase/firestore";
 import type { RaceState } from "../lib/race";
+import type { TrayState } from "../lib/tray";
 
 export type RoomStatus =
   | "night_lobby"
@@ -32,10 +33,15 @@ export type RoomStatus =
   | "race_intro"
   | "race_vote"
   | "race_move"
-  | "race_finished";
+  | "race_finished"
+  | "tray_intro"
+  | "tray_vote"
+  | "tray_place"
+  | "tray_topple"
+  | "tray_finished";
 
 export type GameMode = "individual" | "team";
-export type GameType = "scattegories" | "quiz" | "bomb" | "slingshot" | "race";
+export type GameType = "scattegories" | "quiz" | "bomb" | "slingshot" | "race" | "tray";
 
 export type QuizOption = "A" | "B" | "C" | "D";
 
@@ -129,6 +135,9 @@ export interface Room {
   // hamleleri. Yalnız host yazar; piyon oyları `answers` koleksiyonunda
   // (bkz. lib/race).
   race?: RaceState | null;
+  // SON BARDAK: takımlar, tepsideki bardaklar ve puanlar. Gizli sınır burada
+  // değil, rooms/{id}/secret/tray içinde (bkz. lib/traySecret).
+  tray?: TrayState | null;
   // Mekan markalaması — oda açılırken o anki aktif mekan profilinden
   // KOPYALANIR (canlı referans değil). Böylece bir mekana satış sonrası
   // marka değiştirilse bile geçmiş odaların/demoların markası değişmez.

@@ -17,5 +17,6 @@ export const PLAYER_GAME_CONTROLLERS: Record<RoutedGame, ComponentType<PlayerGam
   quiz: lazy(() => import("./quiz/PlayerQuizController").then((m) => ({ default: m.PlayerQuizController }))),
   bomb: lazy(() => import("./bomb/PlayerBombController").then((m) => ({ default: m.PlayerBombController }))),
   race: lazy(() => import("./race/PlayerRaceController").then((m) => ({ default: m.PlayerRaceController }))),
+  tray: lazy(() => import("./tray/PlayerTrayController").then((m) => ({ default: m.PlayerTrayController }))),
   slingshot: lazy(() => import("./slingshot/PlayerSlingshotController").then((m) => ({ default: m.PlayerSlingshotController }))),
 };
