@@ -1,15 +1,16 @@
-"""SON BARDAK sahnesi: tepsi, içecekler, lounge ışığı ve gerçek fizikle devrilme.
+"""SON BARDAK sahnesi: tepsi, içecekler, lounge ışığı ve garson.
 
 Çalıştırma (arka planda, eklenti ve kredi gerekmez):
-  blender -b -P scripts/blender/tepsi_sahne.py -- <çıktı klasörü> kare|yalpa|katman|devril [genişlik] [örnek] [tepsi.glb] [arkaplan] [garson.glb]
+  blender -b -P scripts/blender/tepsi_sahne.py -- <çıktı klasörü> kare|yalpa|katman [genişlik] [örnek] [tepsi.glb] [arkaplan] [garson.glb]
 
 Tepsi Meshy modeli, arka plan Flow görselidir; verilmezse düz tepsi ve ışık
-topları çizilir. Camlar bilerek Blender'da: üretilen modellerde cam saydam olmaz.
+topları çizilir.
 
-`kare` dolu tepsinin tek karesi; `yalpa` garsonun dengesini kaybettiği an; `devril` sallanma + devrilme kareleri (png).
-`katman` TV ekranının parçaları: boş mekân, garsonun her eğimi, her tepsi yeri
-için ayrı bardak (saydam) ve konum listesi. TV bunları gerçek hamlelere göre
-birleştirir (paketleme: scripts/blender/tepsi_paketle.sh).
+`kare` dolu tepsinin tek karesi; `yalpa` garsonun dengesini kaybettiği an.
+`katman` TV ekranının parçaları: boş mekân, garsonun her eğimi
+(devrilme dahil), telefondaki tepsi ve bardak yerlerinin listesi. Bardaklar
+oyunda ayrı görseldir (bardak_isle.py); TV gerçek hamlelere göre birleştirir
+(paketleme: scripts/blender/tepsi_paketle.sh).
 1 birim = 10 cm (katı cisim fiziği gerçek bardak ölçeğinde kararsız).
 """
 
@@ -279,6 +280,7 @@ SLOTS = [
 ]
 HEAVY = [("uzun", "portakal"), ("viski", "kopuk"), ("uzun", "nane"), ("kadeh", "nar")]
 MAX_TILT = 8  # TV ara eğimlerde iki kareyi harmanlar; adım 1 derece.
+TIPS = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]  # Devrilme: garson öne bakarak eğilir.
 
 drinks = [] if MODE == "katman" else [
     drink("uzun", "portakal", -1.15, 0.95),
@@ -513,82 +515,34 @@ if MODE == "katman":
     for o in waiter + trays:
         o.hide_render = False
     body_box = (int(W * 0.24), 0, int(W * 0.76), H)
-    # EGIMLER="-7,-5": yalnız bu garson karelerini çizer (kare ekleme/yenileme).
-    only = os.environ.get("EGIMLER")
-    for tilt in [int(v) for v in only.split(",")] if only else range(-MAX_TILT, MAX_TILT + 1):
-        tray.rotation_euler = (0, math.radians(tilt), 0)
-        lean(tilt)
-        print("KAVRAMA", tilt, grip_miss())
-        shoot(f"garson{tilt:+d}", body_box)
-    if only:
-        sys.exit(0)
-
-    tray.rotation_euler = (0, 0, 0)
-    for o in waiter:
-        o.hide_render = True
-    # Tepsi kamerada yok ama camın içinden görünür; gölgeyi TV çizer (metalde
-    # gölge katmanı siyah leke bırakıyor).
-    for o in trays:
-        o.visible_camera = False
+    if not os.environ.get("EGIMLER") or os.environ.get("EGIMLER") == "tepsi":
+        # Telefondaki tepsi: garsonsuz.
+        for o in waiter:
+            o.hide_render = True
+        shoot("tepsi", (int(W * 0.34), int(H * 0.78), int(W * 0.66), H))
+        for o in waiter:
+            o.hide_render = False
+        if os.environ.get("EGIMLER"):
+            sys.exit(0)
     px, py = pixels([(0, 0, 0.1)])[0]
-    layers = {"width": W, "height": H, "pivot": [round(px), round(py)], "waiter": list(body_box), "slots": []}
-    for i, (x, y) in enumerate(SLOTS):
-        entry = {}
-        for weight in ("light", "heavy"):
-            g = (cup(x, y) if i % 3 == 2 else drink("cay", "cay", x, y)) if weight == "light" else drink(*HEAVY[i % 4], x, y)
-            parts = [g, *g.children_recursive]
-            bpy.context.view_layer.update()
-            uv = pixels([o.matrix_world @ Vector(c) for o in parts for c in o.bound_box])
-            pad = W // 50
-            box = (max(0, int(min(u[0] for u in uv)) - pad), int(min(u[1] for u in uv)) - 4, int(max(u[0] for u in uv)) + pad, int(max(u[1] for u in uv)) + pad // 2)
-            shoot(f"bardak-{i}-{weight}", box)
-            entry[weight] = list(box)
-            for o in parts:
-                bpy.data.objects.remove(o)
-        layers["slots"].append({"depth": y, "base": [round(v) for v in pixels([(x, y, 0.1)])[0]], **entry})
+    layers = {"width": W, "height": H, "pivot": [round(px), round(py)], "waiter": list(body_box), "tips": TIPS, "slots": []}
+    for x, y in SLOTS:
+        near, far = pixels([(x - 0.5, y, 0.1), (x + 0.5, y, 0.1)])
+        # unit: o derinlikte bir Blender biriminin piksel karşılığı (bardak boyu).
+        layers["slots"].append({"depth": y, "base": [round(v) for v in pixels([(x, y, 0.1)])[0]], "unit": round(far[0] - near[0])})
     with open(f"{OUT}/katman.json", "w", encoding="utf-8") as f:
         json.dump(layers, f)
+    # EGIMLER="-7,-5": yalnız bu garson karelerini çizer (kare ekleme/yenileme).
+    only = os.environ.get("EGIMLER")
+    for tilt in [int(v) for v in only.split(",")] if only else [*range(-MAX_TILT, MAX_TILT + 1), *TIPS]:
+        over = max(0, tilt - MAX_TILT) / (TIPS[-1] - MAX_TILT)
+        tray.rotation_euler = (math.radians(-5 * over), math.radians(tilt), 0)
+        lean(min(tilt, 20), 5 * over)
+        print("KAVRAMA", tilt, grip_miss())
+        shoot(f"garson{tilt:+d}", body_box)
     sys.exit(0)
 
 if MODE in ("kare", "yalpa"):
     scene.render.filepath = f"{OUT}/{MODE}.png"
     bpy.ops.render.render(write_still=True)
     sys.exit(0)
-
-# --- Devrilme: tepsi anahtar karelerle sallanır, bardaklar gerçek fizikle düşer
-END = 60
-scene.frame_start, scene.frame_end = 1, END
-scene.gravity = (0, 0, -32)
-bpy.ops.rigidbody.world_add()
-scene.rigidbody_world.point_cache.frame_end = END
-scene.rigidbody_world.substeps_per_frame = 20
-
-
-def body(o, kind, shape, mass, friction):
-    bpy.context.view_layer.objects.active = o
-    bpy.ops.rigidbody.object_add(type=kind)
-    o.rigid_body.collision_shape = shape
-    o.rigid_body.mass, o.rigid_body.friction = mass, friction
-    o.rigid_body.collision_margin = 0.004
-    o.rigid_body.restitution = 0.15
-
-
-body(tray, "ACTIVE", "MESH", 5, 0.32)
-tray.rigid_body.kinematic = True
-body(floor, "PASSIVE", "BOX", 1, 0.5)
-for d in drinks:
-    body(d, "ACTIVE", "CONVEX_HULL", 0.4, 0.32)
-# Tepsi ellerde kalır; bardaklar kayıp dökülür, garson dökülenlere bakar.
-for frame, tilt_y, tilt_x, drop, down in [(1, 3, 0, 0, 0), (7, -7, 0, 0, 0), (14, 10, -1, 0, 1), (22, 21, -3, 0, 2), (30, 31, -5, 0, 3), (42, 33, -5, 0, 5), (60, 27, -3, 0, 6)]:
-    tray.rotation_euler = (math.radians(tilt_x), math.radians(tilt_y), 0)
-    tray.location = (0, 0, drop)
-    tray.keyframe_insert("rotation_euler", frame=frame)
-    tray.keyframe_insert("location", frame=frame)
-    lean(min(tilt_y, 20), down, frame)
-for f in range(1, END + 1):
-    scene.frame_set(f)
-    # KARE_ARALIGI: önizlemede seyrek kare.
-    if f % int(os.environ.get("KARE_ARALIGI", "1")) == 0:
-        scene.render.filepath = f"{OUT}/d{f:03d}.png"
-        bpy.ops.render.render(write_still=True)
-        print("KARE", f, flush=True)

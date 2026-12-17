@@ -13,7 +13,9 @@ export type StageTone = "orange" | "red" | "blue" | "cyan" | "amber" | "purple" 
 
 interface PlayerStageScreenProps {
   /** Dairenin ortasındaki simge — genellikle tek bir emoji. */
-  icon: ReactNode;
+  icon?: ReactNode;
+  /** Simge dairesinin yerine büyük görsel (ör. SON BARDAK garsonu). */
+  hero?: ReactNode;
   title: string;
   /** Başlığın üstündeki küçük satır: oyunun adı ya da "Soru 3/10". */
   eyebrow?: string;
@@ -32,7 +34,7 @@ interface PlayerStageScreenProps {
  * bir başlık, en fazla bir cümle ve misafire nereye bakacağını söyleyen tek
  * bir hap. Dönen ışık ya da parlama yok.
  */
-export function PlayerStageScreen({ icon, title, eyebrow, body, tone = "orange", waiting = false, hint, children }: PlayerStageScreenProps) {
+export function PlayerStageScreen({ icon, hero, title, eyebrow, body, tone = "orange", waiting = false, hint, children }: PlayerStageScreenProps) {
   const { t } = useLocale();
   const hintText = hint === undefined ? (waiting ? t("common.followMainScreen") : null) : hint;
   const danger = tone === "red";
@@ -44,14 +46,16 @@ export function PlayerStageScreen({ icon, title, eyebrow, body, tone = "orange",
       transition={{ duration: DURATION.base, ease: EASE.out }}
       className="relative flex-1 flex flex-col items-center justify-center gap-5 px-6 py-10 text-center"
     >
-      <span
-        aria-hidden="true"
-        className={`w-28 h-28 rounded-full flex items-center justify-center text-5xl leading-none border ${
-          danger ? "bg-bad/10 border-bad/40" : "bg-surface border-line"
-        }`}
-      >
-        {icon}
-      </span>
+      {hero ?? (
+        <span
+          aria-hidden="true"
+          className={`w-28 h-28 rounded-full flex items-center justify-center text-5xl leading-none border ${
+            danger ? "bg-bad/10 border-bad/40" : "bg-surface border-line"
+          }`}
+        >
+          {icon}
+        </span>
+      )}
 
       <div className="flex flex-col items-center gap-2 max-w-xs">
         {eyebrow && <p className={`text-base font-semibold ${danger ? "text-bad" : "text-accent"}`}>{eyebrow}</p>}

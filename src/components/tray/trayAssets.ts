@@ -1,10 +1,11 @@
 import type { TrayGlass } from "../../lib/tray";
+import { trayDrink } from "./trayDrinks";
 import { TRAY_LAYERS as layers } from "./trayLayers";
 
 /**
- * SON BARDAK sahnesinin önceden çizilmiş parçaları (Blender; kaynak
- * `scripts/blender/tepsi_sahne.py` → `katman`, çıktı `public/tray/`). Yalnız
- * TV indirir. Konumlar `trayLayers.ts`'ten gelir, çizimle birlikte üretilir.
+ * SON BARDAK TV sahnesinin önceden çizilmiş parçaları (garson: Blender,
+ * `scripts/blender/tepsi_sahne.py` → `katman`). Konumlar `trayLayers.ts`'ten
+ * gelir, çizimle birlikte üretilir. Telefon yalnız `trayDrinks`'i kullanır.
  */
 export const STAGE_WIDTH = layers.width;
 export const STAGE_HEIGHT = layers.height;
@@ -12,26 +13,36 @@ export const STAGE_HEIGHT = layers.height;
 export const STAGE_PIVOT = layers.pivot as [number, number];
 /** Garson karesinin sahnedeki kutusu: sol, üst, sağ, alt (px). */
 export const WAITER_BOX = layers.waiter as [number, number, number, number];
-/** Garson bu eğimler (derece) için çizildi: -8…8, birer derece. */
+/** Oyun sırasında tepsi en çok bu kadar sallanır (derece). */
 export const MAX_TILT = 8;
 
-export const TOPPLE_VIDEO = "/tray/devril.mp4";
 export const LOUNGE_IMAGE = "/tray/mekan.webp";
+
+/** Garsonun çizilmiş eğimleri: -8…8 birer, devrilmede 32'ye kadar ikişer derece. */
+const TILTS: readonly number[] = [...Array.from({ length: 2 * MAX_TILT + 1 }, (_, i) => i - MAX_TILT), ...layers.tips];
+
+/** Eğime en yakın iki kare ve ikincinin payı (0–1). */
+export function waiterFrames(tilt: number): { low: number; high: number; mix: number } {
+  const last = TILTS.length - 1;
+  const t = Math.max(TILTS[0], Math.min(TILTS[last], tilt));
+  const next = TILTS.findIndex((v) => v >= t);
+  if (TILTS[next] === t) return { low: t, high: t, mix: 0 };
+  const [low, high] = [TILTS[next - 1], TILTS[next]];
+  return { low, high, mix: (t - low) / (high - low) };
+}
 
 export function waiterAsset(tilt: number): string {
   return `/tray/garson${tilt < 0 ? "m" : "p"}${Math.abs(tilt)}.webp`;
 }
 
-export function glassAsset(slot: number, glass: TrayGlass): string {
-  return `/tray/bardak-${slot}-${glass}.webp`;
-}
-
 export interface PlacedGlass {
   slot: number;
-  glass: TrayGlass;
-  box: [number, number, number, number];
+  url: string;
+  steam: boolean;
+  /** Tepsiye değdiği nokta ve boyu (px). */
   base: [number, number];
-  depth: number;
+  height: number;
+  color: string;
 }
 
 /**
@@ -43,7 +54,16 @@ export function placeGlasses(glasses: readonly TrayGlass[]): PlacedGlass[] {
     .slice(0, layers.slots.length)
     .map((glass, slot) => {
       const s = layers.slots[slot];
-      return { slot, glass, box: s[glass] as PlacedGlass["box"], base: s.base as [number, number], depth: s.depth };
+      const drink = trayDrink(slot, glass);
+      return {
+        slot,
+        url: drink.url,
+        steam: drink.steam,
+        base: s.base as [number, number],
+        height: drink.size * s.unit,
+        color: drink.color,
+        depth: s.depth,
+      };
     })
     .sort((a, b) => b.depth - a.depth);
 }
@@ -64,9 +84,9 @@ export function trayImage(url: string): HTMLImageElement {
 
 export function preloadTrayAssets(): void {
   trayImage(LOUNGE_IMAGE);
-  for (let tilt = -MAX_TILT; tilt <= MAX_TILT; tilt++) trayImage(waiterAsset(tilt));
-  layers.slots.forEach((_, slot) => {
-    trayImage(glassAsset(slot, "light"));
-    trayImage(glassAsset(slot, "heavy"));
-  });
+  for (const tilt of TILTS) trayImage(waiterAsset(tilt));
+  for (let slot = 0; slot < 3; slot++) {
+    trayImage(trayDrink(slot, "light").url);
+    trayImage(trayDrink(slot, "heavy").url);
+  }
 }

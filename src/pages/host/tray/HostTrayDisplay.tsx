@@ -16,15 +16,20 @@ import { finishNightRound, NIGHT_ROUND_OPEN } from "../../../lib/nightAwards";
 import { teamPoints } from "../../../lib/nightLeague";
 import { assignRaceTeams, withLateJoiners, type RaceTeamId } from "../../../lib/race";
 import {
+  TRAY_BET_COST,
+  TRAY_BET_WIN,
   TRAY_VOTE_MS,
   applyTrayMove,
   bankHand,
+  canBet,
   drawTrayLimit,
+  isTrayBet,
   newTrayHand,
   parseTrayVote,
   tallyTrayVote,
   teamOnTurn,
   toppleRisk,
+  trayBets,
   trayHands,
   trayRoundKey,
   trayStandings,
@@ -33,15 +38,18 @@ import {
   type TrayState,
 } from "../../../lib/tray";
 import { loadTrayLimit, saveNewTrayLimit } from "../../../lib/traySecret";
+import { TOPPLE_TOTAL_MS } from "../../../lib/trayTopple";
 import { GameIntroCinematic } from "../components/GameIntroCinematic";
 import { HostHeader } from "../components/HostHeader";
 import type { HostGameProps } from "../gameDisplays";
-import { ToppleScene, TOPPLE_TOTAL_MS } from "./ToppleScene";
+import { ToppleResult } from "./ToppleResult";
 
 /** TV temposu (ms). */
 const PACE = {
   /** Herkes hemen oy verse bile seçim en az bu kadar ekranda kalır. */
   minVote: 1500,
+  /** İddia açıkken bekleyen takımlara düşünecek kadar süre kalır. */
+  minBet: 4000,
   /** Takımdan kimse odada değilse beklemeden hafif bardak konur. */
   absent: 2500,
   place: 1900,
@@ -59,6 +67,8 @@ const TEAM_KEY = {
 interface RoundVotes {
   key: string;
   byPlayer: Record<string, TrayChoice>;
+  /** "Devrilir" diyen bekleyen oyuncular. */
+  bettors: string[];
 }
 
 /** Kalan karar süresi: açıldığı andaki süreden sıfıra iner. */
@@ -80,7 +90,7 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
   const status = room.status;
 
   const [introDone, setIntroDone] = useState(false);
-  const [votes, setVotes] = useState<RoundVotes>({ key: "", byPlayer: {} });
+  const [votes, setVotes] = useState<RoundVotes>({ key: "", byPlayer: {}, bettors: [] });
 
   // Zamanlayıcılar ve dinleyiciler her zaman güncel odayı görsün.
   const latest = useRef({ tray, status, players, roomId: room.id });
@@ -172,18 +182,21 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
       q,
       (snap) => {
         const byPlayer: Record<string, TrayChoice> = {};
+        const bettors: string[] = [];
         snap.forEach((d) => {
           const a = d.data();
+          if (isTrayBet(a.data) && typeof a.player_id === "string") bettors.push(a.player_id);
           const choice = parseTrayVote(a.data);
           if (choice && typeof a.player_id === "string" && !(a.player_id in byPlayer)) byPlayer[a.player_id] = choice;
         });
-        setVotes({ key: roundKey, byPlayer });
+        setVotes({ key: roundKey, byPlayer, bettors });
       },
       (err) => console.error("[HostTray] Oylar okunamadı:", err),
     );
   }, [status, roundKey, room.id]);
 
   const roundVotes = useMemo(() => (votes.key === roundKey ? votes.byPlayer : {}), [votes, roundKey]);
+  const bettors = useMemo(() => (votes.key === roundKey ? votes.bettors : []), [votes, roundKey]);
 
   // Oylama: süre dolunca ya da sıradaki takımın odadaki herkesi seçince kapanır.
   useEffect(() => {
@@ -193,7 +206,13 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
     const opened = tray.vote_ends_at - TRAY_VOTE_MS;
     let closeAt = tray.vote_ends_at;
     if (voters.length === 0) closeAt = opened + PACE.absent;
-    else if (voters.every((id) => id in roundVotes)) closeAt = Math.min(closeAt, opened + PACE.minVote);
+    else if (voters.every((id) => id in roundVotes)) {
+      const waiting = players.some((p) => {
+        const other = tray.members[p.id];
+        return other && canBet(tray, other) && !bettors.includes(p.id);
+      });
+      closeAt = Math.min(closeAt, opened + (waiting ? PACE.minBet : PACE.minVote));
+    }
 
     const timer = setTimeout(async () => {
       if (resolvedKey.current === roundKey) return;
@@ -210,11 +229,12 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
       });
       // Beklerken personel oyunu bitirmiş olabilir.
       if (latest.current.status !== "tray_vote") return;
-      const next = applyTrayMove(tray, choice, limit);
+      const bets = trayBets(tray, bettors, latest.current.players.map((p) => p.id));
+      const next = applyTrayMove(tray, choice, limit, bets);
       await updateRoomStatus(next.play.toppledBy ? "tray_topple" : "tray_place", { tray: next });
     }, Math.max(0, closeAt - Date.now()));
     return () => clearTimeout(timer);
-  }, [status, tray, players, roundVotes, roundKey, room.id, updateRoomStatus]);
+  }, [status, tray, players, roundVotes, bettors, roundKey, room.id, updateRoomStatus]);
 
   // Bardak kondu ya da devrildi: gösterim bitince sıradaki hamle, el ya da bitiş.
   useEffect(() => {
@@ -241,10 +261,12 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
     if (placedGlass || status === "tray_topple") SoundManager.getInstance().playSFX(sounds.CLICK, 0.6);
   }, [placedGlass, status, roundKey]);
 
-  // Devrilince oda takımın payını sıfırlar; "kaç puan gitti" için oylama
-  // sırasındaki pay hatırlanır.
-  const [potBefore, setPotBefore] = useState<Readonly<Record<string, number>>>({});
-  if (status === "tray_vote" && tray && potBefore !== tray.play.pot) setPotBefore(tray.play.pot);
+  // Devrilme odaya hemen yazılır ama TV önce gösteriyi oynatır: puanlar ve
+  // iddialar o ana kadar oylama sırasındaki hâliyle durur, sonucu ele vermez.
+  const [before, setBefore] = useState<TrayState | null>(null);
+  if (status === "tray_vote" && tray && before !== tray) setBefore(tray);
+  const [revealedKey, setRevealedKey] = useState("");
+  const reveal = useCallback(() => setRevealedKey(roundKey), [roundKey]);
 
   const backToLobby = () => updateRoomStatus("night_lobby", { active_game: "none" });
 
@@ -270,6 +292,10 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
   const risk = tray && inPlay ? toppleRisk(tray.play.load, "heavy") : 0;
   const toppledBy = status === "tray_topple" ? (tray?.play.toppledBy ?? null) : null;
 
+  const revealed = toppledBy === null || revealedKey === roundKey;
+  const scores = revealed || !before ? tray : before;
+  const lostPoints = (toppledBy && before?.play.pot[toppledBy]) || 0;
+
   let message = "";
   if (tray && active) {
     if (status === "tray_vote") message = t("tray.choosing", teamName(active));
@@ -282,6 +308,7 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
     const on = active === team;
     const ids = players.filter((p) => tray.members[p.id] === team).map((p) => p.id);
     const voted = ids.filter((id) => id in roundVotes).length;
+    const bet = status !== "tray_vote" && revealed && (tray.last?.bets ?? []).includes(team);
     return (
       <li
         key={team}
@@ -292,11 +319,16 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
           <RaceGlyph team={team} size={48} active={on} />
           <p className={`min-w-0 flex-1 truncate text-4xl font-extrabold ${on ? "text-accent" : "text-ink"}`}>{teamName(team)}</p>
         </div>
-        <p className="mt-3 text-6xl font-extrabold tabular-nums text-ink">{tray.banked[team] ?? 0}</p>
+        <p className="mt-3 text-6xl font-extrabold tabular-nums text-ink">{scores?.banked[team] ?? 0}</p>
         <p className="mt-1 text-2xl tabular-nums text-ink-2">
-          {t("tray.inHand", tray.play.pot[team] ?? 0)}
+          {t("tray.inHand", scores?.play.pot[team] ?? 0)}
           {on && status === "tray_vote" ? ` · ${voted}/${ids.length}` : ""}
         </p>
+        {bet && (
+          <p className="mt-2 text-2xl font-bold tabular-nums text-accent" data-testid={`tray-bet-${team}`}>
+            {toppledBy ? t("tray.betWon", TRAY_BET_WIN) : t("tray.betLost", TRAY_BET_COST)}
+          </p>
+        )}
       </li>
     );
   };
@@ -317,6 +349,7 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
             risk={toppledBy ? 1 : risk}
             dropping={placedGlass || toppledBy !== null}
             swaying={inPlay}
+            toppling={toppledBy !== null}
           />
         )}
 
@@ -427,11 +460,13 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
           </div>
         </div>
 
-        {inPlay && (
-          <ToppleScene
-            active={toppledBy !== null}
-            title={toppledBy ? t("tray.toppled", teamName(toppledBy)) : ""}
-            lost={toppledBy && (potBefore[toppledBy] ?? 0) > 0 ? t("tray.lost", potBefore[toppledBy]) : null}
+        {toppledBy && (
+          <ToppleResult
+            key={roundKey}
+            shown={revealed}
+            onReveal={reveal}
+            title={t("tray.toppled", teamName(toppledBy))}
+            lost={lostPoints > 0 ? t("tray.lost", lostPoints) : null}
             keep={t("tray.othersKeep")}
           />
         )}
