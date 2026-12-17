@@ -17,13 +17,23 @@ topladığını kaybeder.
   yazılırsa telefondan okunur.
 - Sıradaki takım 12 saniyede telefondan oy verir: çoğunluk, eşitlikte hafif
   bardak, oy yoksa hafif bardak.
+- İddia: tepsi devrilebilir durumdayken (ağır bardak riski > %0) sırası
+  olmayan takımlar telefondan "Şimdi devrilir!" der. Takımın odadaki yarısından
+  çoğu basarsa geçerli: tutarsa +15, tutmazsa −5 (en az 5 puanı olan girebilir).
+  İddia açıkken oylama en az 4 saniye sürer. Sonuç TV'de ve telefonda ancak
+  gösteri bitince yazar.
 - Takımlar NOVA ile aynı (Ateş, Toprak, Hava, Su); gece ligi `teamPoints`.
 - TV'deki yalpalama `toppleRisk` ile herkesin bildiği yükten hesaplanır,
   gizli sınırı ele vermez.
 
 Denge ölçümü (40.000 oyun × 4 el, üç dikkatli rakibe karşı): hep hafif %1,
 hep ağır %7, temkinli %3, dengeli %14 kazanıyor; dört takım aynı oynarsa
-%25'er. Bir el yaklaşık 7 hamle.
+%25'er. Bir el yaklaşık 7 hamle (iddiasız ölçüm).
+
+İddia ölçümü (20.000 oyun, iki temkinli takım, biri iddiaya giriyor): her
+fırsatta basan oyun başına 27 puan kaybeder; yalnız gösterilen risk %50'yi
+geçince basan 2, %70'i geçince basan 5 puan kazanır. Kör basanın
+kazanma oranı %43'e iner.
 
 ## Akış
 
@@ -36,28 +46,30 @@ da `tray_finished`. TV: `pages/host/tray/`, telefon: `pages/player/tray/`.
 |---|---|
 | Garson ve iskeleti | Meshy (görsel 4, model 35, iskelet 5 kredi) |
 | Tepsi | Meshy (görsel 8, model 35 kredi) |
-| Lounge arka planı | Google Flow |
-| Bardaklar, ışık, hareket, fizik | Blender, `scripts/blender/tepsi_sahne.py` |
+| Altı içecek | Meshy görseli (yaklaşık 4'er kredi), `scripts/blender/bardak_isle.py` ile salonun ışığına uyarlandı |
+| Lounge ve telefondaki bar | Google Flow |
+| Garsonun eğimleri, ışık | Blender, `scripts/blender/tepsi_sahne.py` |
 
-Toplam 87 Meshy kredisi. Bardaklar Meshy'de üretilmez, çünkü cam saydam olmaz.
+Toplam 146 Meshy kredisi (35'i kullanılmayan 3B bardak denemesi: cam mat çıktı).
 Hazır hareket alınmadı: eller kulplara bağlı, yalpalama tepsiyle oluşur.
 
 TV sahnesi (`components/tray/TrayStage`) tek tuvalde birleşir:
 
-- garson 17 eğimde çizildi (-8…8 derece), iki komşu kare harmanlanır;
-- tepside 15 yer, her yer için hafif ve ağır bardak ayrı saydam görsel; tepsi
-  gerçek hamlelerle dolar ve bardaklar aynı açıyla döner;
-- devrilme tek video (`devril.mp4`); açılmazsa oyun yine ilerler.
+- garson -8…32 derece arası 29 eğimde çizildi, iki komşu kare harmanlanır;
+- tepside 15 yer var; içecek yere ve seçime göre belli (`trayDrinks.ts`),
+  telefonda seçilen bardak TV'de inen bardaktır;
+- devrilme video değil: aynı bardaklar tepsiden kayar, düşer ve kırılır
+  (`lib/trayTopple.ts`, birim testli). Ayrı dosya açılmadığı için görüntüsüz
+  geçilemez.
 
-Bilinen sınır: eğilen bardakta sıvı yüzeyi bardakla birlikte eğilir. Oyunda
-eğim en çok 8 derece olduğu için göze batmaz.
+Telefon ekranları (`components/tray/TrayPhoneArt`) bar, garson ve tepsinin o
+anki hâlini gösterir; genel telefon lobisi de aynı barı kullanır.
 
-Yeniden çizim (ham modeller depoda yok, `D:/Dev/tmp/son-bardak/`):
+Yeniden çizim (ham dosyalar depoda yok, `D:/Dev/tmp/son-bardak/`):
 
 ```bash
 blender -b -P scripts/blender/tepsi_sahne.py -- <katman> katman 1920 64 <tepsi.glb> <mekan.jpg> <garson.glb>
-blender -b -P scripts/blender/tepsi_sahne.py -- <devril> devril 1920 32 <tepsi.glb> <mekan.jpg> <garson.glb>
-bash scripts/blender/tepsi_paketle.sh <katman> <devril>
+bash scripts/blender/tepsi_paketle.sh <katman> <ham bardaklar> <bar.jpg>
 ```
 
 Telefona 3B görsel inmez. Yayından önce Meshy lisansının ticari kullanıma

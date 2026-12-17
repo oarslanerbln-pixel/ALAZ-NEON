@@ -4,7 +4,7 @@ import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { Check } from "lucide-react";
 import { db } from "../../../lib/firebase";
 import { useLocale } from "../../../hooks/useLocale";
-import { PlayerBackground } from "../../../components/PlayerBackground";
+import { BarBackdrop, WaiterHero } from "../../../components/tray/TrayPhoneArt";
 import { LanguageSwitcher } from "../../../components/LanguageSwitcher";
 import { PlayerStageScreen } from "../components/PlayerStageScreen";
 import type { Player, Room } from "../../../types/database";
@@ -77,7 +77,7 @@ export function PlayerLobby({ room, roomId, playerId }: PlayerLobbyProps) {
       exit={{ opacity: 0 }}
       className="relative flex flex-col min-h-[calc(100dvh-8rem)] text-center overflow-hidden"
     >
-      <PlayerBackground />
+      <BarBackdrop />
 
       <div className="relative z-10 flex justify-end">
         <LanguageSwitcher />
@@ -85,8 +85,7 @@ export function PlayerLobby({ room, roomId, playerId }: PlayerLobbyProps) {
 
       <div className="relative z-10 flex-1 flex flex-col">
         <PlayerStageScreen
-          icon={<Check className="w-12 h-12 text-accent" strokeWidth={2.5} />}
-          tone="orange"
+          hero={<WaiterHero className="-mb-3 h-64" />}
           title={t("lobby.readyTitle")}
           body={t("lobby.readyBody")}
           waiting
@@ -97,7 +96,7 @@ export function PlayerLobby({ room, roomId, playerId }: PlayerLobbyProps) {
             role="status"
             aria-live="polite"
           >
-            <span className="w-2 h-2 rounded-full bg-ok" aria-hidden="true" />
+            <Check className="w-4 h-4 text-ok" strokeWidth={3} aria-hidden="true" />
             {t("waitingRoom.playersConnected", playerCount)}
           </span>
 

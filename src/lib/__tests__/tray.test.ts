@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import type { RaceTeamId } from "../race";
 import {
+  TRAY_BET_COST,
+  TRAY_BET_WIN,
   TRAY_LIMIT_MAX,
   TRAY_LIMIT_MIN,
   applyTrayMove,
   bankHand,
+  canBet,
   canPass,
   drawTrayLimit,
   newTrayHand,
@@ -13,9 +17,11 @@ import {
   tallyTrayVote,
   teamOnTurn,
   toppleRisk,
+  trayBets,
   trayHands,
   trayRoundKey,
   trayStandings,
+  trayTotal,
   trayWinners,
   type TrayChoice,
   type TrayState,
@@ -107,11 +113,11 @@ describe("SON BARDAK oda durumu", () => {
   it("bardak tepsiye eklenir, pas eklemez; hakkı biten pas hafif bardaktır", () => {
     const one = applyTrayMove(base, "heavy", 20);
     expect(one.glasses).toEqual(["heavy"]);
-    expect(one.last).toEqual({ team: "fire", choice: "heavy" });
+    expect(one.last).toEqual({ team: "fire", choice: "heavy", bets: [] });
     const two = applyTrayMove(one, "pass", 20);
     expect(two.glasses).toEqual(["heavy"]);
     const three = applyTrayMove(applyTrayMove(two, "light", 20), "pass", 20);
-    expect(three.last).toEqual({ team: "earth", choice: "light" });
+    expect(three.last).toEqual({ team: "earth", choice: "light", bets: [] });
   });
 
   it("deviren yalnız o elin puanını kaybeder, cepteki durur", () => {
@@ -129,5 +135,37 @@ describe("SON BARDAK oda durumu", () => {
 
   it("oy anahtarı oyun, el ve hamleye özeldir", () => {
     expect(trayRoundKey(base)).toBe("tray-7-1-2");
+  });
+});
+
+describe("iddia (bekleyen takımlar)", () => {
+  const members: Record<string, RaceTeamId> = { a: "fire", b: "earth", c: "earth", d: "earth" };
+  const state: TrayState = {
+    game_id: 1, teams: ["fire", "earth"], members, hand: 0, hands: 4, move: 0, last: null, glasses: [], vote_ends_at: 0, winners: [],
+    play: { ...newTrayHand(["fire", "earth"], 0), load: 12, pot: { fire: 20, earth: 10 } },
+    banked: { fire: 0, earth: 0 },
+  };
+
+  it("yalnız sırası olmayan, kaybedecek puanı olan takıma ve tepsi devrilebilirken açılır", () => {
+    expect(canBet(state, "earth")).toBe(true);
+    expect(canBet(state, "fire")).toBe(false);
+    expect(canBet({ ...state, play: { ...state.play, load: 0 } }, "earth")).toBe(false);
+    expect(canBet({ ...state, play: { ...state.play, pot: { fire: 20, earth: 0 } } }, "earth")).toBe(false);
+  });
+
+  it("takımın odadaki yarısından çoğu isterse girer; sıradaki takımın oyu sayılmaz", () => {
+    expect(trayBets(state, ["b"], ["a", "b", "c", "d"])).toEqual([]);
+    expect(trayBets(state, ["a", "b", "c"], ["a", "b", "c", "d"])).toEqual(["earth"]);
+    expect(trayBets(state, ["b"], ["a", "b"])).toEqual(["earth"]);
+  });
+
+  it("tutarsa puan cebe girer, tutmazsa cepten ya da eldeki puandan ödenir", () => {
+    const won = applyTrayMove(state, "heavy", 12, ["earth"]);
+    expect(bankHand(won)).toEqual({ fire: 0, earth: 10 + TRAY_BET_WIN });
+    const lost = applyTrayMove(state, "light", 20, ["earth"]);
+    expect(bankHand(lost)).toEqual({ fire: 30, earth: 10 - TRAY_BET_COST });
+    const fromBank = applyTrayMove({ ...state, banked: { fire: 0, earth: 3 } }, "light", 20, ["earth"]);
+    expect(fromBank.banked.earth).toBe(0);
+    expect(trayTotal(fromBank, "earth")).toBe(8);
   });
 });

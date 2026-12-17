@@ -26,6 +26,13 @@ export const TRAY_LIMIT_MIN = 8;
 export const TRAY_LIMIT_MAX = 20;
 /** El başına takımın pas hakkı. */
 export const TRAY_PASSES = 1;
+/**
+ * İddia: sırası olmayan takım "şimdi devrilir" der. Tutarsa kazanır, tutmazsa
+ * öder. 20.000 oyunluk denemede erken basan kaybetti, gösterilen risk %50'yi
+ * geçince basan az da olsa kazandı.
+ */
+export const TRAY_BET_WIN = 15;
+export const TRAY_BET_COST = 5;
 
 /** El sayısı takım sayısının katı: her takım eşit sayıda başlar, sıra avantajı kalmaz. */
 export function trayHands(teamCount: number): number {
@@ -64,7 +71,8 @@ export interface TrayState {
   banked: Record<string, number>;
   /** El içindeki hamle sayacı; oy anahtarının parçası. */
   move: number;
-  last: { team: RaceTeamId; choice: TrayChoice } | null;
+  /** `bets`: bu hamlede iddiaya giren takımlar. */
+  last: { team: RaceTeamId; choice: TrayChoice; bets?: RaceTeamId[] } | null;
   glasses: TrayGlass[];
   vote_ends_at: number;
   winners: RaceTeamId[];
@@ -146,6 +154,28 @@ export function parseTrayVote(data: Record<string, unknown> | null | undefined):
   return TRAY_CHOICES.find((c) => c === data.choice) ?? null;
 }
 
+/** Telefondan gelen "devrilir" iddiası mı. */
+export function isTrayBet(data: Record<string, unknown> | null | undefined): boolean {
+  return data?.type === "tray_bet";
+}
+
+/** Takım bu hamlede iddiaya girebilir mi: sırası değil, tepsi devrilebilir, kaybedecek puanı var. */
+export function canBet(state: Pick<TrayState, "play" | "banked">, team: string): boolean {
+  return teamOnTurn(state.play) !== team && toppleRisk(state.play.load, "heavy") > 0 && trayTotal(state, team) >= TRAY_BET_COST;
+}
+
+/** Odadaki üyelerinin yarısından çoğu "devrilir" diyen takımlar iddiaya girer. */
+export function trayBets(
+  state: Pick<TrayState, "teams" | "members" | "play" | "banked">,
+  bettors: readonly string[],
+  present: readonly string[],
+): RaceTeamId[] {
+  return state.teams.filter((team) => {
+    const here = present.filter((id) => state.members[id] === team);
+    return canBet(state, team) && here.filter((id) => bettors.includes(id)).length * 2 > here.length;
+  });
+}
+
 /** Oyların `answers` anahtarı: oyun, el ve hamle başına tek oy kümesi. */
 export function trayRoundKey(state: Pick<TrayState, "game_id" | "hand" | "move">): string {
   return `tray-${state.game_id}-${state.hand}-${state.move}`;
@@ -161,15 +191,27 @@ export function bankHand(state: Pick<TrayState, "teams" | "banked" | "play">): R
   return Object.fromEntries(state.teams.map((t) => [t, trayTotal(state, t)]));
 }
 
-/** Sıradaki takımın hamlesini oda durumuna işler; el bittiyse puan cebe girer. */
-export function applyTrayMove(state: TrayState, choice: TrayChoice, limit: number): TrayState {
+/** Sıradaki takımın hamlesini ve iddiaları oda durumuna işler. */
+export function applyTrayMove(state: TrayState, choice: TrayChoice, limit: number, bets: readonly RaceTeamId[] = []): TrayState {
   const team = teamOnTurn(state.play) as RaceTeamId;
   const placed = effectiveChoice(state.play, choice);
   const play = playTray(state.play, placed, limit);
+  const banked = { ...state.banked };
+  const pot = { ...play.pot };
+  for (const bettor of bets) {
+    if (play.toppledBy) banked[bettor] = (banked[bettor] ?? 0) + TRAY_BET_WIN;
+    else {
+      // Önce cepten ödenir; cep yetmezse eldeki puandan.
+      const fromBank = Math.min(TRAY_BET_COST, banked[bettor] ?? 0);
+      banked[bettor] = (banked[bettor] ?? 0) - fromBank;
+      pot[bettor] = Math.max(0, (pot[bettor] ?? 0) - (TRAY_BET_COST - fromBank));
+    }
+  }
   return {
     ...state,
-    play,
-    last: { team, choice: placed },
+    play: { ...play, pot },
+    banked,
+    last: { team, choice: placed, bets: [...bets] },
     glasses: placed === "pass" ? state.glasses : [...state.glasses, placed],
   };
 }

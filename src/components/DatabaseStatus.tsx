@@ -24,18 +24,13 @@ export function DatabaseStatus() {
     getIsOnlineServer,
   );
 
-  const status = isOnline ? "connected" : "disconnected";
+  // Bağlantı varken gösterilmez: misafire bir şey söylemez, ekranı kapatır.
+  if (isOnline) return null;
 
   return (
     <div className="fixed bottom-4 left-4 z-[100] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/40 border border-white/10 pointer-events-none">
-      <div
-        className={`w-2 h-2 rounded-full ${
-          isOnline ? "bg-ok" : "bg-bad"
-        }`}
-      />
-      <span className="text-xs font-black uppercase tracking-[0.2em] text-white/40">
-        DB: {status}
-      </span>
+      <div className="w-2 h-2 rounded-full bg-bad" />
+      <span className="text-xs font-black uppercase tracking-[0.2em] text-white/40">DB: disconnected</span>
     </div>
   );
 }

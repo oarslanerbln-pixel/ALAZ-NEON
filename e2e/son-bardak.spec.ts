@@ -52,6 +52,7 @@ async function night(browser: Browser, n: number) {
   await Promise.all(phones.map((p) => joinFromQr(p, joinUrl)));
   await expectTvPlayerCount(tv.page, n);
   await shot(tv.page, "tv-lobi");
+  await shot(phones[0].page, "telefon-lobi");
   return { tv, phones };
 }
 
@@ -92,6 +93,7 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
     await expect(fire.page.getByTestId("tray-vote")).toBeVisible({ timeout: 20_000 });
     await expect(earth.page.getByTestId("tray-vote")).toHaveCount(0);
     await shot(fire.page, "telefon-secim");
+    await shot(earth.page, "telefon-bos-tepsi");
     await fire.page.getByTestId("tray-heavy").click();
 
     const second = await waitForMove(tv, 0, 1);
@@ -111,17 +113,31 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
     await expect(fire.page.getByTestId("tray-pass")).toBeDisabled();
     await shot(tv.page, "tv-oyun");
 
-    // 7 + 3 > 8: fire devirir, o elde topladığı 20 puan gider; earth'ünki kalır.
+    // Bekleyen earth iddiaya girer. 7 + 3 > 8: fire devirir, o elde topladığı
+    // 20 puan gider; earth'ünki kalır, üstüne iddiayı kazanır.
+    await expect(fire.page.getByTestId("tray-bet")).toHaveCount(0);
+    await earth.page.getByTestId("tray-bet").click();
+    await expect(earth.page.getByTestId("tray-bet")).toContainText("Wette platziert");
+    await shot(earth.page, "telefon-iddia");
     await fire.page.getByTestId("tray-heavy").click();
+    await expect.poll(async () => (await roomOf(tv.roomId))?.status, { timeout: 20_000, intervals: [50] }).toBe("tray_topple");
+    if (process.env.E2E_SHOTS) {
+      for (let i = 0; i < 16; i++) {
+        await tv.page.screenshot({ path: `e2e-results/devril-${String(i).padStart(2, "0")}.jpg`, quality: 80 });
+        await tv.page.waitForTimeout(130);
+      }
+    }
     await expect(tv.page.getByTestId("tray-toppled")).toContainText("Feuer hat das Tablett gekippt!", { timeout: 20_000 });
     await expect(tv.page.getByTestId("tray-toppled")).toContainText("20 Punkte");
+    await expect(tv.page.getByTestId("tray-bet-earth")).toContainText("+15");
     await expect(fire.page.getByText("Ihr habt das Tablett gekippt!")).toBeVisible();
-    await expect(earth.page.getByText("Eure Punkte sind sicher")).toBeVisible();
+    await expect(earth.page.getByText("Wette gewonnen +15")).toBeVisible();
+    await shot(fire.page, "telefon-devrildi");
     await shot(tv.page, "tv-devrildi");
 
     // 2. eli diğer takım başlatır, puan cebe girmiştir.
     const next = await waitForMove(tv, 1, 0);
-    expect(next.banked).toEqual({ fire: 0, earth: 30 });
+    expect(next.banked).toEqual({ fire: 0, earth: 45 });
     expect(next.play.order[0]).toBe("earth");
     expect(next.glasses).toEqual([]);
 
@@ -135,6 +151,7 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
     await expect(earth.page.getByText("Dein Team hat gewonnen!")).toBeVisible();
     await expect.poll(async () => Number((await adminGet(`players/${earth.playerId}`))?.night_score), { timeout: 15_000 }).toBe(10);
     await shot(tv.page, "tv-kazanan");
+    await shot(earth.page, "telefon-kazanan");
 
     for (const p of [tv, ...phones]) expect(realErrors(p), p.page.url()).toEqual([]);
   } finally {
