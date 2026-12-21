@@ -80,6 +80,9 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
       await shot(m, "tv-mekan-secimi");
     });
     const first = await waitForMove(tv, 0, 0);
+    // Garson açılış repliğini söyler; balon söylediği metni gösterir.
+    await expect(tv.page.getByTestId("tray-speech")).toContainText("Tablett ist bereit");
+    await shot(tv.page, "tv-konusma");
     expect((await roomOf(tv.roomId))?.tray_scene).toBe("otel");
     await expect(tv.page.locator('[data-testid="tray-stage"] img[src*="mekan-otel"]')).toHaveCount(1);
     await expect(phones[0].page.locator('img[src*="telefon-otel"]')).toHaveCount(1);

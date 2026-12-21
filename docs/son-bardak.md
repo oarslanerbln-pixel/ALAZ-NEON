@@ -49,6 +49,7 @@ da `tray_finished`. TV: `pages/host/tray/`, telefon: `pages/player/tray/`.
 | Altı alkolsüz içecek (hafif: çay, kahve, limonata; ağır: milkshake, smoothie, sıcak çikolata) | Meshy görseli (yaklaşık 4'er kredi), `scripts/blender/bardak_isle.py` ile salonun ışığına uyarlandı |
 | Dört mekân (çatı kafe, çay evi, tatlıcı, otel lobisi) | Google Flow (Nano Banana 2.1), `scripts/blender/mekan_isle.py`; alkol yok |
 | Garsonun eğimleri, ışık | Blender, `scripts/blender/tepsi_sahne.py` |
+| Garsonun sesi (12 replik × tr/de/en) | ElevenLabs, Veyzel sesi, Eleven v4 (Creator plan, ticari kullanım uygun; 1.472 kredi), `scripts/blender/ses_isle.sh` |
 
 Toplam 187 Meshy kredisi: 35'i kullanılmayan 3B bardak denemesi (cam mat çıktı), 16'sı kullanılamayan mekân denemesi (Meshy arka planı siler), 9'u kullanılmayan ikinci garson görseli, 16'sı alkolsüz içecekler (limonata, milkshake, smoothie, sıcak çikolata).
 Hazır hareket alınmadı: eller kulplara bağlı, yalpalama tepsiyle oluşur.
@@ -61,6 +62,11 @@ TV sahnesi (`components/tray/TrayStage`) tek tuvalde birleşir:
 - devrilme video değil: aynı bardaklar tepsiden kayar, düşer ve kırılır
   (`lib/trayTopple.ts`, birim testli). Ayrı dosya açılmadığı için görüntüsüz
   geçilemez.
+
+Garson konuşur: hangi anda hangi repliği söyleyeceği `lib/trayVoice.ts`'te
+(saf, testli), metinler `tray.voice.*` çevirilerinde. TV sesi çalar, müziği
+kısar ve repliği garsonun üstünde balon olarak gösterir; devrilmede yalnız ses
+(üstte devrilme şeridi var). Replik değişirse ses dosyası da yeniden üretilmeli.
 
 Mekân oyun başlarken ayar penceresinde seçilir (`rooms.tray_scene`, son seçim
 TV'de hatırlanır; `components/tray/trayScenes.ts`). TV, telefonlar ve genel
