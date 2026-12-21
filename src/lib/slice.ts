@@ -144,3 +144,13 @@ export function sliceStandings(scores: Readonly<Record<string, number>>, playerI
   const rows = playerIds.map((id) => ({ id, score: scores[id] ?? 0 })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return rows.map((row) => ({ ...row, rank: 1 + rows.findIndex((other) => other.score === row.score) }));
 }
+
+/**
+ * Garsonun replikleri (`public/dilim/ses/<replik>.<dil>.mp3`; metinleri
+ * `slice.voice.*` çevirilerinde, ses dosyasıyla birebir aynı).
+ */
+export const SLICE_LINES = ["acilis", "carpisti", "afiyet", "son-tur", "kazanan"] as const;
+export type SliceLine = (typeof SLICE_LINES)[number];
+export const sliceVoiceUrl = (line: SliceLine, locale: string) => `/dilim/ses/${line}.${locale}.mp3`;
+/** Tatlının görseli. */
+export const dessertImage = (dessert: number) => `/dilim/tatli-${dessert}.webp`;

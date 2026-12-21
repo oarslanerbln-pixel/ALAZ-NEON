@@ -245,3 +245,16 @@ export function closestPlayers(state: Pick<TombalaState, "game_id" | "drawn" | "
     .sort((a, b) => a.missing - b.missing || a.id.localeCompare(b.id))
     .slice(0, limit);
 }
+
+/**
+ * Spikerin replikleri (`public/tombala/ses/<replik>.<dil>.mp3`; metinleri
+ * `tombala.voice.*` çevirilerinde, ses dosyasıyla birebir aynı). Sayılar ayrı:
+ * `numberVoiceUrl`.
+ */
+export const TOMBALA_LINES = ["acilis", "cinko-1", "cinko-2", "tombala"] as const;
+export type TombalaLine = (typeof TOMBALA_LINES)[number];
+/** Aşama kazanılınca söylenen replik. */
+export const STAGE_LINE: readonly TombalaLine[] = ["cinko-1", "cinko-2", "tombala"];
+export const tombalaVoiceUrl = (line: TombalaLine, locale: string) => `/tombala/ses/${line}.${locale}.mp3`;
+/** Çekilen sayının okunuşu. */
+export const numberVoiceUrl = (n: number, locale: string) => `/tombala/ses/${n}.${locale}.mp3`;
