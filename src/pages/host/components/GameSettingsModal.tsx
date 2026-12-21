@@ -7,6 +7,17 @@ import { GAME_CARDS, GAME_CATEGORY_KEY, gameTitle } from "../../../lib/gameCatal
 import type { GameType, Room } from "../../../types/database";
 import { X, Play, Check, Clock, RotateCcw, HelpCircle } from "lucide-react";
 import { GameAnimatedLogo } from "../../../components/fx";
+import { TRAY_SCENES, sceneOf, sceneThumb, type TrayScene } from "../../../components/tray/trayScenes";
+
+/** Mekân bir sonraki gece de seçili gelsin. */
+const SCENE_KEY = "hengame.trayScene";
+const savedScene = (): TrayScene => {
+  try {
+    return sceneOf(localStorage.getItem(SCENE_KEY));
+  } catch {
+    return sceneOf(null);
+  }
+};
 
 interface Props {
   isOpen: boolean;
@@ -54,6 +65,7 @@ export function GameSettingsModal({ isOpen, game, onClose, onStart }: Props) {
   ]);
 
   // Track previous game to sync defaults during render
+  const [traySceneChoice, setTraySceneChoice] = useState<TrayScene>(savedScene);
   const [prevGame, setPrevGame] = useState<GameType | null>(null);
   if (game !== prevGame) {
     setPrevGame(game);
@@ -109,6 +121,14 @@ export function GameSettingsModal({ isOpen, game, onClose, onStart }: Props) {
       settings.quiz_topics = selectedQuizCategories;
     }
 
+    if (game === "tray") {
+      settings.tray_scene = traySceneChoice;
+      try {
+        localStorage.setItem(SCENE_KEY, traySceneChoice);
+      } catch {
+        /* gizli sekme: seçim yalnız bu oyun için */
+      }
+    }
     await onStart(game, settings);
     onClose();
   };
@@ -256,6 +276,33 @@ export function GameSettingsModal({ isOpen, game, onClose, onStart }: Props) {
             )}
 
             {/* ════════════════ QUIZ SETTINGS ════════════════ */}
+            {game === "tray" && (
+              <div data-testid="tray-scenes">
+                <p className="mb-3 text-sm font-black uppercase tracking-[0.2em] text-ink-2">{t("gameSettings.trayScene")}</p>
+                <div className="grid grid-cols-2 gap-4">
+                  {TRAY_SCENES.map((scene) => {
+                    const on = scene === traySceneChoice;
+                    return (
+                      <button
+                        key={scene}
+                        type="button"
+                        data-testid={`tray-scene-${scene}`}
+                        aria-pressed={on}
+                        onClick={() => setTraySceneChoice(scene)}
+                        className={`overflow-hidden rounded-2xl border-2 text-left transition-colors ${on ? "border-accent" : "border-line hover:border-ink-2"}`}
+                      >
+                        <img src={sceneThumb(scene)} alt="" className="aspect-video w-full object-cover" />
+                        <span className={`flex items-center justify-between px-4 py-2.5 text-lg font-bold ${on ? "text-accent" : "text-ink"}`}>
+                          {t(`tray.scene.${scene}`)}
+                          {on && <Check className="h-5 w-5" strokeWidth={3} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {game === "quiz" && (
               <div className="space-y-6">
                 <div>

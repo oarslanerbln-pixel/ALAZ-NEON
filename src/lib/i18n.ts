@@ -867,6 +867,10 @@ const translations = {
   },
   "tray.yourTurn": { tr: "Sıra sizde!", de: "Ihr seid dran!", en: "Your turn!" },
   "tray.pick": { tr: "Tepsiye ne koyalım?", de: "Was kommt aufs Tablett?", en: "What goes on the tray?" },
+  "tray.scene.cati": { tr: "Çatı kafe", de: "Dachterrasse", en: "Rooftop café" },
+  "tray.scene.cay": { tr: "Çay evi", de: "Teehaus", en: "Tea house" },
+  "tray.scene.tatli": { tr: "Tatlıcı", de: "Eisdiele", en: "Dessert parlor" },
+  "tray.scene.otel": { tr: "Otel lobisi", de: "Hotellobby", en: "Hotel lobby" },
   "tray.light": { tr: "Hafif bardak", de: "Leichtes Glas", en: "Light glass" },
   "tray.heavy": { tr: "Ağır bardak", de: "Schweres Glas", en: "Heavy glass" },
   "tray.pass": { tr: "Pas geç", de: "Passen", en: "Pass" },
@@ -1669,6 +1673,7 @@ const translations = {
   "gameSettings.quizQuestionsCount": { tr: "❓ SORU SAYISI", de: "❓ ANZAHL DER FRAGEN", en: "❓ NUMBER OF QUESTIONS" },
   "gameSettings.quizQuestionsSuffix": { tr: "Soru", de: "Fragen", en: "Questions" },
   "gameSettings.quizTimePerQuestion": { tr: "⏱️ CEVAP SÜRESİ", de: "⏱️ ANTWORTZEIT PRO FRAGE", en: "⏱️ TIME PER QUESTION" },
+  "gameSettings.trayScene": { tr: "MEKÂN", de: "ORT", en: "VENUE" },
   "gameSettings.startSession": { tr: "OYUNU BAŞLAT", de: "SPIEL STARTEN", en: "START GAME" },
   "gameSettings.cancel": { tr: "İPTAL", de: "ABBRECHEN", en: "CANCEL" },
 

@@ -74,8 +74,15 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
   test.setTimeout(5 * 60_000);
   const { tv, phones } = await night(browser, 2);
   try {
-    await startGameFromDashboard(tv.page, "SON BARDAK");
+    // Mekân seçilir; TV ve telefonlar aynı mekânı gösterir.
+    await startGameFromDashboard(tv.page, "SON BARDAK", async (m) => {
+      await m.getByTestId("tray-scene-otel").click();
+      await shot(m, "tv-mekan-secimi");
+    });
     const first = await waitForMove(tv, 0, 0);
+    expect((await roomOf(tv.roomId))?.tray_scene).toBe("otel");
+    await expect(tv.page.locator('[data-testid="tray-stage"] img[src*="mekan-otel"]')).toHaveCount(1);
+    await expect(phones[0].page.locator('img[src*="telefon-otel"]')).toHaveCount(1);
     expect(first.teams).toEqual(["fire", "earth"]);
     expect(first.hands).toBe(4);
     await expect(tv.page.getByTestId("tray-stage")).toBeVisible();
@@ -152,6 +159,14 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
     await expect.poll(async () => Number((await adminGet(`players/${earth.playerId}`))?.night_score), { timeout: 15_000 }).toBe(10);
     await shot(tv.page, "tv-kazanan");
     await shot(earth.page, "telefon-kazanan");
+    if (process.env.E2E_SHOTS) {
+      for (const scene of ["cati", "cay", "tatli", "otel"]) {
+        await adminUpdate(`rooms/${tv.roomId}`, { tray_scene: scene });
+        await expect(tv.page.locator(`[data-testid="tray-stage"] img[src*="mekan-${scene}"]`)).toHaveCount(1);
+        await tv.page.waitForTimeout(2800);
+        await shot(tv.page, `tv-mekan-${scene}`);
+      }
+    }
 
     for (const p of [tv, ...phones]) expect(realErrors(p), p.page.url()).toEqual([]);
   } finally {

@@ -6,6 +6,7 @@ import { ConfettiCanvas } from "../../../components/ConfettiCanvas";
 import { RaceGlyph } from "../../../components/race/RaceGlyph";
 import { TVScaleFrame } from "../../../components/TVScaleFrame";
 import { preloadTrayAssets } from "../../../components/tray/trayAssets";
+import { sceneOf } from "../../../components/tray/trayScenes";
 import { TrayStage } from "../../../components/tray/TrayStage";
 import { useLocale } from "../../../hooks/useLocale";
 import { SoundManager, sounds } from "../../../lib/audio";
@@ -140,7 +141,8 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
     [updateRoomStatus],
   );
 
-  useEffect(() => preloadTrayAssets(), []);
+  const scene = sceneOf(room.tray_scene);
+  useEffect(() => preloadTrayAssets(scene), [scene]);
 
   // Dashboard'dan "lobby" ile açılan odalar için.
   useEffect(() => {
@@ -350,6 +352,7 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
             dropping={placedGlass || toppledBy !== null}
             swaying={inPlay}
             toppling={toppledBy !== null}
+            scene={scene}
           />
         )}
 

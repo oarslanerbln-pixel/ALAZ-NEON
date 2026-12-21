@@ -1,6 +1,7 @@
 import type { TrayGlass } from "../../lib/tray";
 import { trayDrink } from "./trayDrinks";
 import { TRAY_LAYERS as layers } from "./trayLayers";
+import { sceneImage, type TrayScene } from "./trayScenes";
 
 /**
  * SON BARDAK TV sahnesinin önceden çizilmiş parçaları (garson: Blender,
@@ -15,8 +16,6 @@ export const STAGE_PIVOT = layers.pivot as [number, number];
 export const WAITER_BOX = layers.waiter as [number, number, number, number];
 /** Oyun sırasında tepsi en çok bu kadar sallanır (derece). */
 export const MAX_TILT = 8;
-
-export const LOUNGE_IMAGE = "/tray/mekan.webp";
 
 /** Garsonun çizilmiş eğimleri: -8…8 birer, devrilmede 32'ye kadar ikişer derece. */
 const TILTS: readonly number[] = [...Array.from({ length: 2 * MAX_TILT + 1 }, (_, i) => i - MAX_TILT), ...layers.tips];
@@ -82,8 +81,8 @@ export function trayImage(url: string): HTMLImageElement {
   return img;
 }
 
-export function preloadTrayAssets(): void {
-  trayImage(LOUNGE_IMAGE);
+export function preloadTrayAssets(scene: TrayScene): void {
+  trayImage(sceneImage(scene));
   for (const tilt of TILTS) trayImage(waiterAsset(tilt));
   for (let slot = 0; slot < 3; slot++) {
     trayImage(trayDrink(slot, "light").url);

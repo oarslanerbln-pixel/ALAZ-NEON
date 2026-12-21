@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 import { RaceGlyph } from "../../../components/race/RaceGlyph";
-import { BarBackdrop, DrinkImage, PhoneTray, WaiterHero } from "../../../components/tray/TrayPhoneArt";
+import { SceneBackdrop, DrinkImage, PhoneTray, WaiterHero } from "../../../components/tray/TrayPhoneArt";
+import { sceneOf } from "../../../components/tray/trayScenes";
 import { useLocale } from "../../../hooks/useLocale";
 import { submitAnswer } from "../../../lib/answerWrites";
 import { countdownDeadline, remainingMs } from "../../../lib/countdown";
@@ -266,7 +267,7 @@ export function PlayerTrayController({ room, player }: PlayerGameProps) {
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col bg-bg text-ink">
-      <BarBackdrop />
+      <SceneBackdrop scene={sceneOf(room.tray_scene)} />
       <div className="relative z-10 flex flex-1 flex-col">{screen}</div>
     </div>
   );

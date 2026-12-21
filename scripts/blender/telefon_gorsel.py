@@ -1,6 +1,6 @@
-"""SON BARDAK telefon görselleri: bar (bekleme ekranları) ve barın ardındaki garson.
+"""SON BARDAK telefon garsonu (bekleme ekranları). Arka planlar: mekan_isle.py.
 
-Kullanım: python scripts/blender/telefon_gorsel.py <bar.jpg> <garson+0.png> public/tray
+Kullanım: python scripts/blender/telefon_gorsel.py <garson+0.png> public/tray
 Bardaklar public/tray/*.webp'ten gelir (önce bardak_isle.py).
 """
 
@@ -8,14 +8,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
-bar_path, waiter_path, out = sys.argv[1:4]
-W, H = 720, 1280
-bar = Image.open(bar_path).convert("RGB")
-k = max(W / bar.width, H / bar.height)
-bar = bar.resize((round(bar.width * k), round(bar.height * k)), Image.LANCZOS)
-left = (bar.width - W) // 2
-bar = bar.crop((left, 0, left + W, H))
-bar.filter(ImageFilter.GaussianBlur(1.5)).save(f"{out}/telefon-bar.webp", quality=72, method=6)
+waiter_path, out = sys.argv[1:3]
 
 waiter = Image.open(waiter_path).convert("RGBA")
 for name, x, base, height in [("uzun", 395, 925, 190), ("kadeh", 600, 925, 170), ("kristal", 495, 985, 150)]:

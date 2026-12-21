@@ -47,10 +47,10 @@ da `tray_finished`. TV: `pages/host/tray/`, telefon: `pages/player/tray/`.
 | Garson ve iskeleti | Meshy (görsel 4, model 35, iskelet 5 kredi) |
 | Tepsi | Meshy (görsel 8, model 35 kredi) |
 | Altı içecek | Meshy görseli (yaklaşık 4'er kredi), `scripts/blender/bardak_isle.py` ile salonun ışığına uyarlandı |
-| Lounge ve telefondaki bar | Google Flow |
+| Dört mekân (çatı kafe, çay evi, tatlıcı, otel lobisi) | Google Flow (Nano Banana 2.1), `scripts/blender/mekan_isle.py`; alkol yok |
 | Garsonun eğimleri, ışık | Blender, `scripts/blender/tepsi_sahne.py` |
 
-Toplam 146 Meshy kredisi (35'i kullanılmayan 3B bardak denemesi: cam mat çıktı).
+Toplam 171 Meshy kredisi (16'sı kullanılamayan mekân denemesi: Meshy arka planı siler; 9'u ikinci garson görseli) (35'i kullanılmayan 3B bardak denemesi: cam mat çıktı).
 Hazır hareket alınmadı: eller kulplara bağlı, yalpalama tepsiyle oluşur.
 
 TV sahnesi (`components/tray/TrayStage`) tek tuvalde birleşir:
@@ -62,15 +62,17 @@ TV sahnesi (`components/tray/TrayStage`) tek tuvalde birleşir:
   (`lib/trayTopple.ts`, birim testli). Ayrı dosya açılmadığı için görüntüsüz
   geçilemez.
 
-Telefon ekranları (`components/tray/TrayPhoneArt`) bar, garson ve tepsinin o
-anki hâlini gösterir; genel telefon lobisi de aynı barı kullanır.
+Mekân oyun başlarken ayar penceresinde seçilir (`rooms.tray_scene`, son seçim
+TV'de hatırlanır; `components/tray/trayScenes.ts`). TV, telefonlar ve genel
+telefon lobisi aynı mekânı gösterir; garson mekânın ışığına hafif bir renk
+süzgeciyle uyar. Telefon ekranları (`components/tray/TrayPhoneArt`) garsonu ve
+tepsinin o anki hâlini gösterir.
 
 Yeniden çizim (ham dosyalar depoda yok, `D:/Dev/tmp/son-bardak/`):
 
 ```bash
 blender -b -P scripts/blender/tepsi_sahne.py -- <katman> katman 1920 64 <tepsi.glb> <mekan.jpg> <garson.glb>
-bash scripts/blender/tepsi_paketle.sh <katman> <ham bardaklar> <bar.jpg>
+bash scripts/blender/tepsi_paketle.sh <katman> <ham bardaklar> <mekânlar: cati|cay|tatli|otel.jpg>
 ```
 
-Telefona 3B görsel inmez. Yayından önce Meshy lisansının ticari kullanıma
-uygunluğu doğrulanmalı.
+Telefona 3B görsel inmez. Meshy hesabı premium (ücretli) planda: üretilenler ticari kullanıma uygun.

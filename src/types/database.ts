@@ -138,6 +138,8 @@ export interface Room {
   // SON BARDAK: takımlar, tepsideki bardaklar ve puanlar. Gizli sınır burada
   // değil, rooms/{id}/secret/tray içinde (bkz. lib/traySecret).
   tray?: TrayState | null;
+  /** SON BARDAK mekânı (components/tray/trayScenes); oyun başlarken seçilir. */
+  tray_scene?: string;
   // Mekan markalaması — oda açılırken o anki aktif mekan profilinden
   // KOPYALANIR (canlı referans değil). Böylece bir mekana satış sonrası
   // marka değiştirilse bile geçmiş odaların/demoların markası değişmez.

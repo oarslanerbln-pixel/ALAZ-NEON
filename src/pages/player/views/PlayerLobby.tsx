@@ -4,7 +4,8 @@ import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { Check } from "lucide-react";
 import { db } from "../../../lib/firebase";
 import { useLocale } from "../../../hooks/useLocale";
-import { BarBackdrop, WaiterHero } from "../../../components/tray/TrayPhoneArt";
+import { SceneBackdrop, WaiterHero } from "../../../components/tray/TrayPhoneArt";
+import { sceneOf } from "../../../components/tray/trayScenes";
 import { LanguageSwitcher } from "../../../components/LanguageSwitcher";
 import { PlayerStageScreen } from "../components/PlayerStageScreen";
 import type { Player, Room } from "../../../types/database";
@@ -77,7 +78,7 @@ export function PlayerLobby({ room, roomId, playerId }: PlayerLobbyProps) {
       exit={{ opacity: 0 }}
       className="relative flex flex-col min-h-[calc(100dvh-8rem)] text-center overflow-hidden"
     >
-      <BarBackdrop />
+      <SceneBackdrop scene={sceneOf(room?.tray_scene)} />
 
       <div className="relative z-10 flex justify-end">
         <LanguageSwitcher />
