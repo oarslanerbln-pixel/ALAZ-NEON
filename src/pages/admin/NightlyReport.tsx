@@ -17,6 +17,8 @@ const GAME_LABEL: Record<GameType, string> = {
   slingshot: "Yörünge Sapanı",
   race: "Nova",
   tray: "Son Bardak",
+  tombala: "Tombala",
+  slice: "Son Dilim",
 };
 
 function rangeFor(preset: RangePreset): { start: number; end: number } {

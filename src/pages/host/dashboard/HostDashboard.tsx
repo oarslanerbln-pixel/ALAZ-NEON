@@ -185,6 +185,16 @@ export function HostDashboard({ room, players, updateRoomStatus }: HostDashboard
       extraUpdates = { ...extraUpdates, tray: null };
     }
 
+    if (game === "tombala") {
+      initialStatus = "tombala_intro";
+      extraUpdates = { ...extraUpdates, tombala: null };
+    }
+
+    if (game === "slice") {
+      initialStatus = "slice_intro";
+      extraUpdates = { ...extraUpdates, slice: null };
+    }
+
     await updateRoomStatus(initialStatus, extraUpdates);
   };
 

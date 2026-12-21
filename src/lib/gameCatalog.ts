@@ -9,13 +9,14 @@ import type { TranslationKey } from "./i18n";
  * akışını (ısın → zirve → nefes → final) kartlardan okuyabilsin.
  * Bkz. docs/game-design-review.md §3.
  */
-export type GameCategory = "knowledge" | "reflex" | "team" | "social" | "reward";
+export type GameCategory = "knowledge" | "reflex" | "team" | "social" | "luck" | "reward";
 
 export const GAME_CATEGORY_KEY = {
   knowledge: "gameCategory.knowledge",
   reflex: "gameCategory.reflex",
   team: "gameCategory.team",
   social: "gameCategory.social",
+  luck: "gameCategory.luck",
   reward: "gameCategory.reward",
 } as const satisfies Record<GameCategory, TranslationKey>;
 
@@ -123,6 +124,38 @@ export const GAME_CARDS = [
     icon: "flame" as const,
     iconColor: "orange" as const,
     descKey: "dashboard.modeTrayDesc",
+    bgAccent: "bg-orange-500/20",
+    hoverBgAccent: "group-hover:bg-orange-500/40",
+    iconAccent: "bg-orange-500/10 border-orange-500/40",
+    borderAccent: "hover:border-orange-500/60",
+    isComingSoon: false,
+  },
+  {
+    id: "tombala",
+    category: "luck",
+    titlePrefix: "HENGAME",
+    titleHighlight: "TOMBALA",
+    gradientText: "from-amber-300 to-orange-400 ",
+    shadowColor: "rgba(251,146,60,0.3)",
+    icon: "crown" as const,
+    iconColor: "orange" as const,
+    descKey: "dashboard.modeTombalaDesc",
+    bgAccent: "bg-orange-500/20",
+    hoverBgAccent: "group-hover:bg-orange-500/40",
+    iconAccent: "bg-orange-500/10 border-orange-500/40",
+    borderAccent: "hover:border-orange-500/60",
+    isComingSoon: false,
+  },
+  {
+    id: "slice",
+    category: "social",
+    titlePrefix: "SON",
+    titleHighlight: "DİLİM",
+    gradientText: "from-amber-300 to-orange-400 ",
+    shadowColor: "rgba(251,146,60,0.3)",
+    icon: "flame" as const,
+    iconColor: "orange" as const,
+    descKey: "dashboard.modeSliceDesc",
     bgAccent: "bg-orange-500/20",
     hoverBgAccent: "group-hover:bg-orange-500/40",
     iconAccent: "bg-orange-500/10 border-orange-500/40",

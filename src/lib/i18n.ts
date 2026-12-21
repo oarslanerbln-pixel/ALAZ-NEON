@@ -815,6 +815,12 @@ const translations = {
     en: "Find the word before the bomb goes off! The adrenaline-packed bomb party mode.",
   },
   "dashboard.modeTrayDesc": { tr: "Garsonun tepsisine sırayla bardak koyun. Ağır bardak çok puan, çok risk; deviren takım o elin puanını kaybeder!", de: "Stellt reihum Gläser aufs Tablett. Schwere Gläser bringen mehr Punkte und mehr Risiko; wer es umkippt, verliert die Punkte der Runde!", en: "Take turns putting glasses on the waiter's tray. Heavy ones score more and risk more; topple it and you lose the hand's points!" },
+  "dashboard.modeTombalaDesc": { tr: "Herkesin telefonunda kendi kartı var. TV torbadan taş çeker; çıkan sayıyı kapat, sıran dolunca ilk sen bağır: ÇİNKO!", de: "Jeder hat seine Karte am Handy. Der TV zieht Zahlen; decke sie ab und rufe als Erster, wenn eine Reihe voll ist: ÇİNKO!", en: "Everyone gets a card on their phone. The TV draws numbers; cover yours and be first to call a full row: ÇİNKO!" },
+  "dashboard.modeSliceDesc": { tr: "Vitrinde her tatlıdan tek dilim kaldı. Gizlice birine uzan; aynı tatlıya başkası da uzandıysa ikiniz de aç kalırsınız!", de: "Von jedem Dessert ist nur ein Stück übrig. Greif heimlich zu; will noch jemand dasselbe, gehen beide leer aus!", en: "Only one slice of each dessert is left. Reach for one in secret; if someone else wants the same, you both go hungry!" },
+  // ── HENGAME TOMBALA ──
+  "tombala.introSubtitle": { tr: "Sıran dolunca ilk sen bağır", de: "Reihe voll? Ruf als Erster!", en: "Full row? Call it first!" },
+  // ── SON DİLİM ──
+  "slice.introSubtitle": { tr: "Tek başına uzanan yer", de: "Wer allein zugreift, isst", en: "Reach alone and you eat" },
   "tray.introSubtitle": { tr: "Tepsiyi deviren kaybeder", de: "Wer das Tablett kippt, verliert", en: "Topple the tray and you lose" },
   "tray.introStep1": { tr: "Sıra takımındayken bardağı telefonda seç", de: "Ist dein Team dran, wähl das Glas am Handy", en: "On your team's turn, pick the glass on your phone" },
   "tray.introStep2": { tr: "Ağır bardak çok puan, çok risk", de: "Schweres Glas: mehr Punkte, mehr Risiko", en: "Heavy glass: more points, more risk" },
@@ -1524,6 +1530,7 @@ const translations = {
   "gameCategory.knowledge": { tr: "Bilgi", de: "Wissen", en: "Knowledge" },
   "gameCategory.reflex": { tr: "Refleks", de: "Reflex", en: "Reflex" },
   "gameCategory.team": { tr: "Takım", de: "Team", en: "Team" },
+  "gameCategory.luck": { tr: "Şans", de: "Glück", en: "Luck" },
   "gameCategory.social": { tr: "Sosyal", de: "Sozial", en: "Social" },
   "gameCategory.reward": { tr: "Ödül", de: "Preis", en: "Prize" },
   "dashboard.rankUp": {
@@ -1685,6 +1692,10 @@ const translations = {
   "gameSettings.quizQuestionsCount": { tr: "❓ SORU SAYISI", de: "❓ ANZAHL DER FRAGEN", en: "❓ NUMBER OF QUESTIONS" },
   "gameSettings.quizQuestionsSuffix": { tr: "Soru", de: "Fragen", en: "Questions" },
   "gameSettings.quizTimePerQuestion": { tr: "⏱️ CEVAP SÜRESİ", de: "⏱️ ANTWORTZEIT PRO FRAGE", en: "⏱️ TIME PER QUESTION" },
+  "gameSettings.tombalaPace": { tr: "TEMPO", de: "TEMPO", en: "PACE" },
+  "gameSettings.tombalaPace.calm": { tr: "Sakin", de: "Ruhig", en: "Calm" },
+  "gameSettings.tombalaPace.normal": { tr: "Normal", de: "Normal", en: "Normal" },
+  "gameSettings.tombalaPace.fast": { tr: "Hızlı", de: "Schnell", en: "Fast" },
   "gameSettings.trayScene": { tr: "MEKÂN", de: "ORT", en: "VENUE" },
   "gameSettings.startSession": { tr: "OYUNU BAŞLAT", de: "SPIEL STARTEN", en: "START GAME" },
   "gameSettings.cancel": { tr: "İPTAL", de: "ABBRECHEN", en: "CANCEL" },

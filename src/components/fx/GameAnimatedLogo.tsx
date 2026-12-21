@@ -50,6 +50,10 @@ function renderGameEmblem(game: GameType): ReactElement {
       return <NovaLogo />;
     case "tray":
       return <TrayLogo />;
+    case "tombala":
+      return <TombalaLogo />;
+    case "slice":
+      return <SliceLogo />;
     case "slingshot":
       return <SlingshotLogo />;
   }
@@ -210,6 +214,34 @@ function TrayLogo() {
         <path d="M54 66 L50 18 H78 L74 66 Z" fillOpacity="0.55" />
       </g>
       <path d="M50 78 V92 M36 92 H64" stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   HENGAME TOMBALA - Torbadan çıkan taş
+   ───────────────────────────────────────────────────────────── */
+function TombalaLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="currentColor">
+      <path d="M22 44 Q14 92 50 92 Q86 92 78 44 Z" fillOpacity="0.55" />
+      <path d="M26 44 Q50 34 74 44" stroke="currentColor" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <circle cx="50" cy="26" r="19" />
+      <text x="50" y="34" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0b0b10">7</text>
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SON DİLİM - Tabakta tek dilim
+   ───────────────────────────────────────────────────────────── */
+function SliceLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="currentColor">
+      <ellipse cx="50" cy="80" rx="44" ry="9" fillOpacity="0.55" />
+      <path d="M14 74 L80 74 L80 40 Z" />
+      <path d="M14 74 L80 40 L80 30 Z" fill="#ffffff" />
+      <circle cx="74" cy="24" r="7" fill="#ffffff" />
     </svg>
   );
 }

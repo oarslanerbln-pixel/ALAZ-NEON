@@ -2,6 +2,8 @@
 import type { Locale } from "../lib/i18n";
 import type { FieldValue, Timestamp } from "firebase/firestore";
 import type { RaceState } from "../lib/race";
+import type { SliceState } from "../lib/slice";
+import type { TombalaState } from "../lib/tombala";
 import type { TrayState } from "../lib/tray";
 
 export type RoomStatus =
@@ -38,10 +40,18 @@ export type RoomStatus =
   | "tray_vote"
   | "tray_place"
   | "tray_topple"
-  | "tray_finished";
+  | "tray_finished"
+  | "tombala_intro"
+  | "tombala_draw"
+  | "tombala_win"
+  | "tombala_finished"
+  | "slice_intro"
+  | "slice_pick"
+  | "slice_reveal"
+  | "slice_finished";
 
 export type GameMode = "individual" | "team";
-export type GameType = "scattegories" | "quiz" | "bomb" | "slingshot" | "race" | "tray";
+export type GameType = "scattegories" | "quiz" | "bomb" | "slingshot" | "race" | "tray" | "tombala" | "slice";
 
 export type QuizOption = "A" | "B" | "C" | "D";
 
@@ -140,6 +150,14 @@ export interface Room {
   tray?: TrayState | null;
   /** SON BARDAK mekânı (components/tray/trayScenes); oyun başlarken seçilir. */
   tray_scene?: string;
+  // HENGAME TOMBALA: çekilen taşlar, aşama ve kazananlar. Torbanın sırası
+  // burada değil, rooms/{id}/secret/tombala içinde (bkz. lib/tombalaSecret).
+  tombala?: TombalaState | null;
+  /** Tombala temposu (lib/tombala → TOMBALA_PACES); oyun başlarken seçilir. */
+  tombala_pace?: string;
+  // SON DİLİM: vitrin, puanlar ve açılan seçimler (bkz. lib/slice). Seçimler
+  // açılışa kadar yalnız `answers`'ta durur.
+  slice?: SliceState | null;
   // Mekan markalaması — oda açılırken o anki aktif mekan profilinden
   // KOPYALANIR (canlı referans değil). Böylece bir mekana satış sonrası
   // marka değiştirilse bile geçmiş odaların/demoların markası değişmez.
