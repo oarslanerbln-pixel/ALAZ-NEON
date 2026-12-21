@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter
 waiter_path, out = sys.argv[1:3]
 
 waiter = Image.open(waiter_path).convert("RGBA")
-for name, x, base, height in [("uzun", 395, 925, 190), ("kadeh", 600, 925, 170), ("kristal", 495, 985, 150)]:
+for name, x, base, height in [("smoothie", 395, 925, 190), ("cikolata", 600, 925, 150), ("milkshake", 495, 985, 170)]:
     drink = Image.open(f"{out}/{name}.webp").convert("RGBA")
     drink = drink.resize((round(drink.width * height / drink.height), height), Image.LANCZOS)
     shade = Image.new("RGBA", waiter.size)

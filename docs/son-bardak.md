@@ -46,11 +46,11 @@ da `tray_finished`. TV: `pages/host/tray/`, telefon: `pages/player/tray/`.
 |---|---|
 | Garson ve iskeleti | Meshy (görsel 4, model 35, iskelet 5 kredi) |
 | Tepsi | Meshy (görsel 8, model 35 kredi) |
-| Altı içecek | Meshy görseli (yaklaşık 4'er kredi), `scripts/blender/bardak_isle.py` ile salonun ışığına uyarlandı |
+| Altı alkolsüz içecek (hafif: çay, kahve, limonata; ağır: milkshake, smoothie, sıcak çikolata) | Meshy görseli (yaklaşık 4'er kredi), `scripts/blender/bardak_isle.py` ile salonun ışığına uyarlandı |
 | Dört mekân (çatı kafe, çay evi, tatlıcı, otel lobisi) | Google Flow (Nano Banana 2.1), `scripts/blender/mekan_isle.py`; alkol yok |
 | Garsonun eğimleri, ışık | Blender, `scripts/blender/tepsi_sahne.py` |
 
-Toplam 171 Meshy kredisi (16'sı kullanılamayan mekân denemesi: Meshy arka planı siler; 9'u ikinci garson görseli) (35'i kullanılmayan 3B bardak denemesi: cam mat çıktı).
+Toplam 187 Meshy kredisi: 35'i kullanılmayan 3B bardak denemesi (cam mat çıktı), 16'sı kullanılamayan mekân denemesi (Meshy arka planı siler), 9'u kullanılmayan ikinci garson görseli, 16'sı alkolsüz içecekler (limonata, milkshake, smoothie, sıcak çikolata).
 Hazır hareket alınmadı: eller kulplara bağlı, yalpalama tepsiyle oluşur.
 
 TV sahnesi (`components/tray/TrayStage`) tek tuvalde birleşir:
