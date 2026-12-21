@@ -18,7 +18,9 @@ export const PLAYER_GAME_CONTROLLERS: Record<RoutedGame, ComponentType<PlayerGam
   bomb: lazy(() => import("./bomb/PlayerBombController").then((m) => ({ default: m.PlayerBombController }))),
   race: lazy(() => import("./race/PlayerRaceController").then((m) => ({ default: m.PlayerRaceController }))),
   tray: lazy(() => import("./tray/PlayerTrayController").then((m) => ({ default: m.PlayerTrayController }))),
-  tombala: lazy(() => import("./tombala/PlayerTombalaController").then((m) => ({ default: m.PlayerTombalaController }))),
   slice: lazy(() => import("./slice/PlayerSliceController").then((m) => ({ default: m.PlayerSliceController }))),
+  count: lazy(() => import("./count/PlayerCountController").then((m) => ({ default: m.PlayerCountController }))),
+  memory: lazy(() => import("./memory/PlayerMemoryController").then((m) => ({ default: m.PlayerMemoryController }))),
+  odd: lazy(() => import("./odd/PlayerOddController").then((m) => ({ default: m.PlayerOddController }))),
   slingshot: lazy(() => import("./slingshot/PlayerSlingshotController").then((m) => ({ default: m.PlayerSlingshotController }))),
 };

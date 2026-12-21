@@ -444,6 +444,14 @@ export const sounds = {
   GAME_PULSE: "/audio/game-pulse.mp3",
   // Uzun/atmosferik efektler (yerel dosya)
   CINEMATIC_BOOM: "/audio/cinematic-boom.mp3",
+  // Kısa gerçek efektler (yerel dosya; yüklenemezse synth karşılığı çalar)
+  GLASS_LIGHT: "/audio/sfx/bardak-hafif.mp3",
+  GLASS_HEAVY: "/audio/sfx/bardak-agir.mp3",
+  TRAY_CRASH: "/audio/sfx/tepsi-devrildi.mp3",
+  PLATE_WIN: "/audio/sfx/tabak-kapildi.mp3",
+  PLATE_CLASH: "/audio/sfx/tabak-carpisti.mp3",
+  LIGHTS_ON: "/audio/sfx/isik-yan.mp3",
+  LIGHTS_OFF: "/audio/sfx/isik-son.mp3",
   // Kısa SFX — zaten kod içinde üretiliyor, dosya gerekmiyor
   START_JAZZ: "synth:burn",
   SUCCESS: "synth:success",
@@ -461,4 +469,11 @@ const SYNTH_FALLBACK: Record<string, string> = {
   [sounds.LOBBY_AMBIENT]: "synth:pad",
   [sounds.GAME_PULSE]: "synth:pad",
   [sounds.CINEMATIC_BOOM]: "synth:boom",
+  [sounds.GLASS_LIGHT]: "synth:click",
+  [sounds.GLASS_HEAVY]: "synth:click",
+  [sounds.TRAY_CRASH]: "synth:failure",
+  [sounds.PLATE_WIN]: "synth:success",
+  [sounds.PLATE_CLASH]: "synth:failure",
+  [sounds.LIGHTS_ON]: "synth:success",
+  [sounds.LIGHTS_OFF]: "synth:click",
 };

@@ -10,6 +10,7 @@ Yığın: React 19 + TypeScript + Vite 7 + Tailwind 4 + Firebase 12 + Framer Mot
 Oyun kataloğu bilerek dar: oynanabilir modlar HENGAME ARENA (`scattegories`),
 QUIZ, BOMB, NOVA (`race`, zarlı takım yarışı; `docs/yaris-oyunu.md`) ve
 SON BARDAK (`tray`, tepsiyi deviren kaybeder; `docs/son-bardak.md`);
+SON DİLİM (`slice`, aynı tatlıya iki kişi uzanırsa kimse alamaz; `docs/son-dilim.md`);
 YÖRÜNGE SAPANI (`slingshot`) kodda ama kilitli (`isComingSoon`).
 Kaldırılan modlar ve gerekçesi: `docs/game-design-review.md` §1.
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   SLICE_DESSERTS,
   SLICE_PICK_MS,
+  SLICE_PLATE_OUTCOME_MS,
+  SLICE_PLATE_REVEAL_MS,
   SLICE_ROUNDS,
   applySliceRound,
   dealPlates,
@@ -11,8 +13,14 @@ import {
   platesFor,
   reachersByPlate,
   resolveSlice,
+  sliceOutcome,
+  sliceResultDelayMs,
+  sliceRevealLines,
   sliceRevealMs,
+  sliceRevealStep,
+  sliceRevealTimes,
   sliceRoundKey,
+  sliceScoresAt,
   sliceStandings,
 } from "./slice";
 
@@ -89,5 +97,59 @@ describe("seçim ve sonuç", () => {
 
   it("açılış süresi tabak sayısıyla uzar", () => {
     expect(sliceRevealMs(6)).toBeGreaterThan(sliceRevealMs(3));
+  });
+});
+
+describe("açılış koreografisi", () => {
+  it("tabaklar sırayla spot ışığına girer, sonuç biraz sonra görünür", () => {
+    expect(sliceRevealStep(-1, 3)).toEqual({ focus: null, resolved: 0 });
+    expect(sliceRevealStep(0, 3)).toEqual({ focus: 0, resolved: 0 });
+    expect(sliceRevealStep(SLICE_PLATE_OUTCOME_MS, 3)).toEqual({ focus: 0, resolved: 1 });
+    expect(sliceRevealStep(SLICE_PLATE_REVEAL_MS, 3)).toEqual({ focus: 1, resolved: 1 });
+    expect(sliceRevealStep(2 * SLICE_PLATE_REVEAL_MS + SLICE_PLATE_OUTCOME_MS, 3)).toEqual({ focus: 2, resolved: 3 });
+    expect(sliceRevealStep(3 * SLICE_PLATE_REVEAL_MS, 3)).toEqual({ focus: null, resolved: 3 });
+  });
+
+  it("adım anları artan sıradadır ve açılış süresine sığar", () => {
+    const times = sliceRevealTimes(4);
+    expect(times).toHaveLength(9);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(times.at(-1)).toBeLessThan(sliceRevealMs(4));
+    expect(sliceRevealStep(times.at(-1)!, 4)).toEqual({ focus: null, resolved: 4 });
+    expect(SLICE_PLATE_OUTCOME_MS).toBeLessThan(SLICE_PLATE_REVEAL_MS);
+  });
+
+  it("telefon sonucu TV'de tabağı açıklanınca gösterir", () => {
+    expect(sliceRevealStep(sliceResultDelayMs(2) - 1, 4).resolved).toBe(2);
+    expect(sliceRevealStep(sliceResultDelayMs(2), 4).resolved).toBe(3);
+  });
+
+  it("tablo açıklanmamış tabağın puanını göstermez", () => {
+    const plates = [
+      { dessert: 0, points: 10 },
+      { dessert: 1, points: 20 },
+      { dessert: 2, points: 30 },
+    ];
+    const state = applySliceRound({ ...newSliceState(1), plates, scores: { a: 5, b: 5 } }, { a: 0, b: 2, c: 1, d: 1 });
+    expect(state.scores).toEqual({ a: 15, b: 35 });
+    expect(sliceScoresAt(state, 0)).toEqual({ a: 5, b: 5 });
+    expect(sliceScoresAt(state, 1)).toEqual({ a: 15, b: 5 });
+    expect(sliceScoresAt(state, 3)).toEqual(state.scores);
+    expect(sliceScoresAt({ scores: { a: 5 }, reveal: null }, 0)).toEqual({ a: 5 });
+  });
+
+  it("sonuç: kimse, tek kişi, çarpışma", () => {
+    expect([0, 1, 2, 5].map(sliceOutcome)).toEqual(["none", "solo", "clash", "clash"]);
+  });
+
+  it("garson ilk çarpışmada konuşur; afiyet repliği onunla üst üste binmez", () => {
+    expect(sliceRevealLines(3, {})).toEqual([]);
+    expect(sliceRevealLines(3, { a: 1 })).toEqual([{ plate: 1, line: "afiyet" }]);
+    expect(sliceRevealLines(3, { a: 1, b: 1, c: 2 })).toEqual([{ plate: 1, line: "carpisti" }]);
+    expect(sliceRevealLines(3, { a: 0, b: 1, c: 1 })).toEqual([{ plate: 1, line: "carpisti" }]);
+    expect(sliceRevealLines(4, { a: 0, b: 2, c: 2, d: 3, e: 3 })).toEqual([
+      { plate: 0, line: "afiyet" },
+      { plate: 2, line: "carpisti" },
+    ]);
   });
 });

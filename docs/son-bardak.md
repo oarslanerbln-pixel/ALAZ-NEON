@@ -68,6 +68,13 @@ Garson konuşur: hangi anda hangi repliği söyleyeceği `lib/trayVoice.ts`'te
 kısar ve repliği garsonun üstünde balon olarak gösterir; devrilmede yalnız ses
 (üstte devrilme şeridi var). Replik değişirse ses dosyası da yeniden üretilmeli.
 
+Konuşurken garsonun gövdesi hece ritminde hafifçe yaylanır (`TrayStage` →
+`speaking`; çizim döngüsünü yeniden başlatmaz). Bardak tepsiye değdiği anda
+hafif/ağır bardak sesi, devrilmede kırılma sesi çalar (`sounds.GLASS_LIGHT`,
+`GLASS_HEAVY`, `TRAY_CRASH`; dosya `public/audio/sfx/`, yüklenemezse synth
+karşılığı). Telefon, tepsi TV'de yere indiği anda ve kazanan takımda titrer
+(`lib/haptics`).
+
 Mekân oyun başlarken ayar penceresinde seçilir (`rooms.tray_scene`, son seçim
 TV'de hatırlanır; `components/tray/trayScenes.ts`). TV, telefonlar ve genel
 telefon lobisi aynı mekânı gösterir; garson mekânın ışığına hafif bir renk

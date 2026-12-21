@@ -18,7 +18,7 @@ import {
 import { SCENE_WAITER_FILTER, sceneImage, type TrayScene } from "./trayScenes";
 
 /** Yeni bardağın tepsiye inme süresi (ms). */
-const DROP_MS = 420;
+export const DROP_MS = 420;
 /** Zayıf TV'de ısınmasın: saniyede en çok 30 çizim. */
 const FRAME_MS = 1000 / 30;
 /** Üstteki başlığa yer kalsın: garson biraz küçük, ekranın altına oturur. */
@@ -39,6 +39,8 @@ interface TrayStageProps {
   swaying: boolean;
   /** Tepsi devriliyor: bardaklar kayar, düşer, kırılır. */
   toppling: boolean;
+  /** Garson konuşuyor: gövde konuşma ritmiyle hafifçe yaylanır. */
+  speaking?: boolean;
   scene: TrayScene;
 }
 
@@ -108,7 +110,12 @@ function splashOf(x: number, color: string): Splash[] {
  * Devrilme de burada oynar (`lib/trayTopple`): tepside duran bardaklar dökülür,
  * ayrı bir video yoktur ki açılmadığında görüntü kaybolsun.
  */
-export function TrayStage({ glasses, risk, dropping, swaying, toppling, scene }: TrayStageProps) {
+export function TrayStage({ glasses, risk, dropping, swaying, toppling, speaking = false, scene }: TrayStageProps) {
+  // Konuşma çizim döngüsünü yeniden başlatmasın (düşüş ve devrilme saati sıfırlanırdı).
+  const speakingRef = useRef(speaking);
+  useEffect(() => {
+    speakingRef.current = speaking;
+  }, [speaking]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shakeRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion() ?? false;
@@ -128,6 +135,7 @@ export function TrayStage({ glasses, risk, dropping, swaying, toppling, scene }:
     let simulated = 0;
     let moving: ToppleGlass[] = placed.map((g) => restingGlass(g.base[0], g.base[1]));
     let splashes: Splash[] = [];
+    let talk = 0;
 
     const waiter = (tilt: number, alpha: number) => {
       const img = trayImage(waiterAsset(tilt));
@@ -175,7 +183,10 @@ export function TrayStage({ glasses, risk, dropping, swaying, toppling, scene }:
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, RIGHT - LEFT, height);
       // Nefes ve inişte diz kırma: ayaklar ekranın altında, gövde yaylanır.
-      const breath = reduced ? 1 : 1 + 0.004 * Math.sin(s * 1.5) - 0.014 * landed * Math.cos(sinceLanding * 11);
+      // Konuşurken hece ritminde küçük bir yaylanma; yumuşak girer ve çıkar.
+      talk += ((speakingRef.current && !toppling ? 1 : 0) - talk) * 0.18;
+      const chat = 0.0065 * talk * Math.abs(Math.sin(s * 9.5)) * (0.65 + 0.35 * Math.sin(s * 2.7));
+      const breath = reduced ? 1 : 1 + 0.004 * Math.sin(s * 1.5) + chat - 0.014 * landed * Math.cos(sinceLanding * 11);
       ctx.setTransform(1, 0, 0, breath, -LEFT, height * (1 - breath));
 
       // "lighter" + ters oranlı saydamlık = tam ara kare; kenarda hayalet kalmaz.

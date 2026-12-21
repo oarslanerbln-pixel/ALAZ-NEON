@@ -21,6 +21,7 @@ her oyun eşit ağırlıkta, "tutarlı olan şampiyon olur". Kod: `lib/nightLeag
 | HENGAME BOMB | Oynanabilir | Kelime · gerilim | Dayanılan rakip sayısı | Bomba sahibi ayrılırsa devrediliyor; kategori yoksa odanın dilindeki hazır listeden |
 | HENGAME NOVA | Oynanabilir | Takım · zar | Kazanan takımın üyesine 10, diğerlerine 1 (`teamPoints`) | Zarlı yarış tahtası; zar ve tahta host'ta, piyon oyu `answers`'ta; ödül yok. Bkz. `docs/yaris-oyunu.md` |
 | SON BARDAK | Oynanabilir | Takım · risk | Kazanan takımın üyesine 10, diğerlerine 1 (`teamPoints`) | Sırayla tepsiye bardak; gizli sınır `secret/tray`de, oy `answers`'ta; ödül yok. Bkz. `docs/son-bardak.md` |
+| SON DİLİM | Oynanabilir | Blöf · gizli seçim | Oyun skoru (tek başına uzanılan tabakların puanı; son tur ×2) | Herkes gizlice bir tatlıya uzanır, çarpışan alamaz; vitrin host'ta `secureRandom` ile kurulur, seçim açılışa kadar yalnız `answers`'ta; ödül yok. Bkz. `docs/son-dilim.md` |
 | YÖRÜNGE SAPANI | Kilitli | Refleks · şut | Oyun skoru (gol başına 100) | Kodda duruyor; uçtan uca testi yeşil olana kadar kilitli |
 
 **Kaldırılan modlar (Ekim 2026 sonu, ürün sahibinin kararı):** mekanda yalnız

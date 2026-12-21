@@ -18,7 +18,7 @@ describe("FX Components", () => {
   });
 
   describe("GameAnimatedLogo", () => {
-    const ALL_GAMES: GameType[] = ["scattegories", "quiz", "bomb", "race", "tray", "tombala", "slice", "slingshot"];
+    const ALL_GAMES: GameType[] = ["scattegories", "quiz", "bomb", "race", "tray", "slice", "count", "memory", "odd", "slingshot"];
 
     it.each(ALL_GAMES)("renders SVG emblem correctly for game '%s'", (game) => {
       const { container } = render(

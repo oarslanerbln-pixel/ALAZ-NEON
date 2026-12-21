@@ -8,7 +8,6 @@ import type { GameType, Room } from "../../../types/database";
 import { X, Play, Check, Clock, RotateCcw, HelpCircle } from "lucide-react";
 import { GameAnimatedLogo } from "../../../components/fx";
 import { TRAY_SCENES, sceneOf, sceneThumb, type TrayScene } from "../../../components/tray/trayScenes";
-import { DEFAULT_TOMBALA_PACE, TOMBALA_PACES, type TombalaPace } from "../../../lib/tombala";
 
 /** Mekân bir sonraki gece de seçili gelsin. */
 const SCENE_KEY = "hengame.trayScene";
@@ -67,7 +66,6 @@ export function GameSettingsModal({ isOpen, game, onClose, onStart }: Props) {
 
   // Track previous game to sync defaults during render
   const [traySceneChoice, setTraySceneChoice] = useState<TrayScene>(savedScene);
-  const [tombalaPace, setTombalaPace] = useState<TombalaPace>(DEFAULT_TOMBALA_PACE);
   const [prevGame, setPrevGame] = useState<GameType | null>(null);
   if (game !== prevGame) {
     setPrevGame(game);
@@ -123,7 +121,6 @@ export function GameSettingsModal({ isOpen, game, onClose, onStart }: Props) {
       settings.quiz_topics = selectedQuizCategories;
     }
 
-    if (game === "tombala") settings.tombala_pace = tombalaPace;
     if (game === "tray") {
       settings.tray_scene = traySceneChoice;
       try {
@@ -279,32 +276,6 @@ export function GameSettingsModal({ isOpen, game, onClose, onStart }: Props) {
             )}
 
             {/* ════════════════ QUIZ SETTINGS ════════════════ */}
-            {game === "tombala" && (
-              <div data-testid="tombala-pace">
-                <p className="mb-3 text-sm font-black uppercase tracking-[0.2em] text-ink-2">{t("gameSettings.tombalaPace")}</p>
-                <div className="grid grid-cols-3 gap-3">
-                  {(Object.keys(TOMBALA_PACES) as TombalaPace[]).map((pace) => {
-                    const on = pace === tombalaPace;
-                    return (
-                      <button
-                        key={pace}
-                        type="button"
-                        data-testid={`tombala-pace-${pace}`}
-                        aria-pressed={on}
-                        onClick={() => setTombalaPace(pace)}
-                        className={`rounded-2xl border-2 px-4 py-3.5 text-center transition-colors ${on ? "border-accent text-accent" : "border-line text-ink hover:border-ink-2"}`}
-                      >
-                        <span className="block text-lg font-bold">{t(`gameSettings.tombalaPace.${pace}`)}</span>
-                        <span className="block text-sm tabular-nums text-ink-2">
-                          {(TOMBALA_PACES[pace] / 1000).toLocaleString(locale)} {t("gameSettings.secondsSuffix")}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {game === "tray" && (
               <div data-testid="tray-scenes">
                 <p className="mb-3 text-sm font-black uppercase tracking-[0.2em] text-ink-2">{t("gameSettings.trayScene")}</p>

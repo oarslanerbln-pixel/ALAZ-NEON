@@ -133,6 +133,60 @@ export function sliceRevealMs(plateCount: number): number {
   return plateCount * SLICE_PLATE_REVEAL_MS + SLICE_AFTER_REVEAL_MS;
 }
 
+/** Sırası gelen tabağın sonucu (puan ya da çarpışma) bu kadar sonra görünür. */
+export const SLICE_PLATE_OUTCOME_MS = 800;
+
+export type SliceOutcome = "none" | "solo" | "clash";
+
+/** Tabağa uzanan sayısından sonuç. */
+export function sliceOutcome(reachers: number): SliceOutcome {
+  if (reachers === 0) return "none";
+  return reachers === 1 ? "solo" : "clash";
+}
+
+export interface SliceRevealStep {
+  /** Spot ışığındaki tabak; açılış başlamadan ve bittikten sonra null. */
+  focus: number | null;
+  /** Sonucu açıklanmış tabak sayısı (ucuzdan pahalıya). */
+  resolved: number;
+}
+
+/** Açılışın `elapsedMs` anındaki adımı. */
+export function sliceRevealStep(elapsedMs: number, plateCount: number): SliceRevealStep {
+  if (elapsedMs < 0) return { focus: null, resolved: 0 };
+  const plate = Math.floor(elapsedMs / SLICE_PLATE_REVEAL_MS);
+  if (plate >= plateCount) return { focus: null, resolved: plateCount };
+  const shown = elapsedMs - plate * SLICE_PLATE_REVEAL_MS >= SLICE_PLATE_OUTCOME_MS;
+  return { focus: plate, resolved: plate + (shown ? 1 : 0) };
+}
+
+/** Adımın değiştiği anlar (ms): her tabağın spot ışığı, sonucu ve kapanış. */
+export function sliceRevealTimes(plateCount: number): number[] {
+  const times: number[] = [];
+  for (let plate = 0; plate < plateCount; plate++) {
+    times.push(plate * SLICE_PLATE_REVEAL_MS, plate * SLICE_PLATE_REVEAL_MS + SLICE_PLATE_OUTCOME_MS);
+  }
+  return [...times, plateCount * SLICE_PLATE_REVEAL_MS];
+}
+
+/** Telefon kendi sonucunu TV'den önce söylemez: tabağının sonucu açıklanana kadar bekler. */
+export function sliceResultDelayMs(plate: number): number {
+  return plate * SLICE_PLATE_REVEAL_MS + SLICE_PLATE_OUTCOME_MS;
+}
+
+/**
+ * Açılış sürerken tablo: henüz açıklanmamış tabakların puanı düşülür, böylece
+ * TV'deki sıralama sonucu ele vermez.
+ */
+export function sliceScoresAt(state: Pick<SliceState, "scores" | "reveal">, resolved: number): Record<string, number> {
+  const scores = { ...state.scores };
+  if (!state.reveal) return scores;
+  for (const [id, gain] of Object.entries(state.reveal.gains)) {
+    if (state.reveal.picks[id] >= resolved) scores[id] = (scores[id] ?? 0) - gain;
+  }
+  return scores;
+}
+
 export interface SliceStanding {
   id: string;
   score: number;
@@ -152,5 +206,22 @@ export function sliceStandings(scores: Readonly<Record<string, number>>, playerI
 export const SLICE_LINES = ["acilis", "carpisti", "afiyet", "son-tur", "kazanan"] as const;
 export type SliceLine = (typeof SLICE_LINES)[number];
 export const sliceVoiceUrl = (line: SliceLine, locale: string) => `/dilim/ses/${line}.${locale}.mp3`;
+
+/**
+ * Açılışta garsonun söyleyecekleri: ilk çarpışmada "carpisti"; ondan önce tek
+ * başına uzanan varsa "afiyet". İki replik üst üste binmesin diye "afiyet"
+ * yalnız çarpışmadan en az iki tabak önceyse söylenir.
+ */
+export function sliceRevealLines(plateCount: number, picks: Readonly<Record<string, number>>): { plate: number; line: SliceLine }[] {
+  const outcomes = reachersByPlate(plateCount, picks).map((ids) => sliceOutcome(ids.length));
+  const clash = outcomes.indexOf("clash");
+  const solo = outcomes.indexOf("solo");
+  const lines: { plate: number; line: SliceLine }[] = [];
+  if (solo !== -1 && (clash === -1 || clash - solo >= 2)) lines.push({ plate: solo, line: "afiyet" });
+  if (clash !== -1) lines.push({ plate: clash, line: "carpisti" });
+  return lines;
+}
+/** Tatlı sırası; çeviri anahtarı (`slice.dessert.<n>`) bununla yazılır. */
+export type SliceDessertId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 /** Tatlının görseli. */
 export const dessertImage = (dessert: number) => `/dilim/tatli-${dessert}.webp`;
