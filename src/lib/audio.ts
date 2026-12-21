@@ -42,6 +42,11 @@ export class SoundManager {
     return this.sounds.get(path)!;
   }
 
+  /** Dosyayı önceden yükler (ilk çalışta gecikme olmasın). */
+  public preload(path: string) {
+    this.getSound(path);
+  }
+
   /**
    * Play a sound effect once
    * Supports both URL-based audio files and synth-generated SFX

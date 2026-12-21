@@ -2,12 +2,13 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import type { TrayGlass } from "../../lib/tray";
 import { trayDrink } from "./trayDrinks";
+import { scenePhoneImage, type TrayScene } from "./trayScenes";
 
-/** Telefon arka planı: bar; yazının oturduğu alt yarı koyulaşır. */
-export function BarBackdrop() {
+/** Telefon arka planı: oyunun mekânı; yazının oturduğu alt yarı koyulaşır. */
+export function SceneBackdrop({ scene }: { scene: TrayScene }) {
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-bg" aria-hidden="true">
-      <img src="/tray/telefon-bar.webp" alt="" decoding="async" className="h-full w-full object-cover" />
+      <img src={scenePhoneImage(scene)} alt="" decoding="async" className="h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-bg/30 via-bg/60 to-bg" />
     </div>
   );

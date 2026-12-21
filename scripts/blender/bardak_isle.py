@@ -13,7 +13,8 @@ from scipy import ndimage
 
 SRC, OUT = sys.argv[1:3]
 # ad: (renksiz camın saydamlığı, bu yüksekliğin altı opak — porselen tabak)
-DRINKS = {"cay": (0.6, 0.62), "kahve": (0.0, 0.0), "kokteyl": (0.6, 1.0), "uzun": (0.6, 1.0), "kadeh": (0.6, 1.0), "kristal": (0.7, 1.0)}
+# Hepsi alkolsüz. Kremalı ikisinde saydamlık kapalı: beyaz krema camla karışır.
+DRINKS = {"cay": (0.6, 0.62), "kahve": (0.0, 0.0), "limonata": (0.6, 1.0), "milkshake": (0.0, 0.0), "smoothie": (0.6, 1.0), "cikolata": (0.0, 0.0)}
 HEIGHT = 420
 
 
@@ -39,8 +40,6 @@ for name, (glass, solid_from) in DRINKS.items():
 
     clear = blur(np.clip((0.30 - sat) / 0.22, 0, 1) * (depth < solid_from), 2)
     shine = np.clip((high - 0.90) / 0.10, 0, 1)
-    if name == "kokteyl":  # Köpük renksiz ama opak.
-        clear = clear * (depth > 0.5)
     alpha = blur(body, 1.6) * (1 - clear * (1 - shine) * glass)
     warm = rgb ** 1.18 * np.array([1.0, 0.90, 0.76]) * (1.06 - 0.30 * depth)[..., None]
 

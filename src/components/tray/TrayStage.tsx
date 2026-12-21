@@ -4,7 +4,6 @@ import { useReducedMotion } from "framer-motion";
 import type { TrayGlass } from "../../lib/tray";
 import { restingGlass, stepGlass, toppleTilt, TOPPLE_CRASH_MS, type ToppleGlass } from "../../lib/trayTopple";
 import {
-  LOUNGE_IMAGE,
   MAX_TILT,
   STAGE_HEIGHT,
   STAGE_PIVOT,
@@ -16,6 +15,7 @@ import {
   waiterFrames,
   type PlacedGlass,
 } from "./trayAssets";
+import { SCENE_WAITER_FILTER, sceneImage, type TrayScene } from "./trayScenes";
 
 /** Yeni bardağın tepsiye inme süresi (ms). */
 const DROP_MS = 420;
@@ -39,6 +39,7 @@ interface TrayStageProps {
   swaying: boolean;
   /** Tepsi devriliyor: bardaklar kayar, düşer, kırılır. */
   toppling: boolean;
+  scene: TrayScene;
 }
 
 interface Splash {
@@ -107,7 +108,7 @@ function splashOf(x: number, color: string): Splash[] {
  * Devrilme de burada oynar (`lib/trayTopple`): tepside duran bardaklar dökülür,
  * ayrı bir video yoktur ki açılmadığında görüntü kaybolsun.
  */
-export function TrayStage({ glasses, risk, dropping, swaying, toppling }: TrayStageProps) {
+export function TrayStage({ glasses, risk, dropping, swaying, toppling, scene }: TrayStageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shakeRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion() ?? false;
@@ -255,7 +256,7 @@ export function TrayStage({ glasses, risk, dropping, swaying, toppling }: TraySt
       <div ref={shakeRef} className="absolute inset-0">
         {/* Gerilim arttıkça salon yavaşça yaklaşır. */}
         <img
-          src={LOUNGE_IMAGE}
+          src={sceneImage(scene)}
           alt=""
           draggable={false}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-[2500ms] ease-out"
@@ -275,6 +276,7 @@ export function TrayStage({ glasses, risk, dropping, swaying, toppling }: TraySt
             height: "100%",
             transform: `scale(${SCALE})`,
             transformOrigin: `${((STAGE_WIDTH / 2 - LEFT) / (RIGHT - LEFT)) * 100}% 100%`,
+            filter: SCENE_WAITER_FILTER[scene],
           }}
         />
       </div>

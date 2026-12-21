@@ -6,6 +6,7 @@ import { ConfettiCanvas } from "../../../components/ConfettiCanvas";
 import { RaceGlyph } from "../../../components/race/RaceGlyph";
 import { TVScaleFrame } from "../../../components/TVScaleFrame";
 import { preloadTrayAssets } from "../../../components/tray/trayAssets";
+import { sceneOf } from "../../../components/tray/trayScenes";
 import { TrayStage } from "../../../components/tray/TrayStage";
 import { useLocale } from "../../../hooks/useLocale";
 import { SoundManager, sounds } from "../../../lib/audio";
@@ -39,6 +40,7 @@ import {
 } from "../../../lib/tray";
 import { loadTrayLimit, saveNewTrayLimit } from "../../../lib/traySecret";
 import { TOPPLE_TOTAL_MS } from "../../../lib/trayTopple";
+import { WAITER_LINES, waiterLine, waiterVoiceUrl, type WaiterLine } from "../../../lib/trayVoice";
 import { GameIntroCinematic } from "../components/GameIntroCinematic";
 import { HostHeader } from "../components/HostHeader";
 import type { HostGameProps } from "../gameDisplays";
@@ -84,8 +86,14 @@ function VoteBar({ endsAt }: { endsAt: number }) {
   );
 }
 
+/** Garson konuşmaya bardak inerken başlar; devrilmede tepsi düşerken. */
+const WAITER_DELAY_MS = 250;
+const WAITER_TOPPLE_DELAY_MS = 700;
+/** Konuşma balonunun ekranda kaldığı süre (en uzun replik ~4 sn). */
+const WAITER_BUBBLE_MS = 4200;
+
 export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGameProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const tray = room.tray ?? null;
   const status = room.status;
 
@@ -140,7 +148,11 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
     [updateRoomStatus],
   );
 
-  useEffect(() => preloadTrayAssets(), []);
+  const scene = sceneOf(room.tray_scene);
+  useEffect(() => preloadTrayAssets(scene), [scene]);
+  useEffect(() => {
+    for (const line of WAITER_LINES) SoundManager.getInstance().preload(waiterVoiceUrl(line, locale));
+  }, [locale]);
 
   // Dashboard'dan "lobby" ile açılan odalar için.
   useEffect(() => {
@@ -296,6 +308,38 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
   const scores = revealed || !before ? tray : before;
   const lostPoints = (toppledBy && before?.play.pot[toppledBy]) || 0;
 
+  // Garson konuşur: her anın repliği bir kez çalar. Bardak konma anı replikten
+  // kısa: söz, sıradaki oylama açılsa da bitene ya da yeni replik gelene kadar sürer.
+  // Devrilmede balon yok (üstte devrilme şeridi var), ses tepsi düşerken gelir.
+  const line = tray ? waiterLine({ status, hand: tray.hand, move: tray.move, choice: tray.last?.choice ?? null, risk }) : null;
+  const lineKey = line ? `${roundKey}-${line}` : "";
+  const [speech, setSpeech] = useState<{ key: string; line: WaiterLine } | null>(null);
+  const [silentKey, setSilentKey] = useState("");
+  if (line && speech?.key !== lineKey) setSpeech({ key: lineKey, line });
+  useEffect(() => {
+    if (!speech) return;
+    const audio = SoundManager.getInstance();
+    const url = waiterVoiceUrl(speech.line, locale);
+    const start = setTimeout(
+      () => {
+        audio.setMusicDuck(0.35);
+        audio.playSFX(url, 0.95);
+      },
+      speech.line.startsWith("devrildi") ? WAITER_TOPPLE_DELAY_MS : WAITER_DELAY_MS,
+    );
+    const stop = setTimeout(() => {
+      setSilentKey(speech.key);
+      audio.setMusicDuck(1);
+    }, WAITER_BUBBLE_MS);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(stop);
+      audio.stopSound(url);
+      audio.setMusicDuck(1);
+    };
+  }, [speech, locale]);
+  const speaking = (inPlay || finished) && speech && silentKey !== speech.key && status !== "tray_topple" ? speech : null;
+
   let message = "";
   if (tray && active) {
     if (status === "tray_vote") message = t("tray.choosing", teamName(active));
@@ -350,8 +394,29 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
             dropping={placedGlass || toppledBy !== null}
             swaying={inPlay}
             toppling={toppledBy !== null}
+            scene={scene}
           />
         )}
+
+        <div className="pointer-events-none absolute inset-x-0 top-7 z-10 flex justify-center">
+          <AnimatePresence>
+            {speaking && (
+              <motion.p
+                key={speaking.key}
+                data-testid="tray-speech"
+                className="relative max-w-[760px] rounded-3xl bg-ink px-8 py-4 text-center text-3xl font-bold leading-snug text-bg shadow-2xl"
+                style={{ transformOrigin: "50% 100%" }}
+                initial={{ opacity: 0, scale: 0.85, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: DURATION.fast, ease: EASE.out }}
+              >
+                {t(`tray.voice.${speaking.line}`)}
+                <span aria-hidden className="absolute -bottom-2.5 left-1/2 h-6 w-6 -translate-x-1/2 rotate-45 bg-ink" />
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
 
         <div className="relative flex h-full w-full flex-col px-20 py-12">
           <HostHeader room={room} onEndGameEarly={handleEndGameEarly} onReturnToLobby={backToLobby} />
