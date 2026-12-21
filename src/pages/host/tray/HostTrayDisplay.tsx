@@ -40,7 +40,7 @@ import {
 } from "../../../lib/tray";
 import { loadTrayLimit, saveNewTrayLimit } from "../../../lib/traySecret";
 import { TOPPLE_TOTAL_MS } from "../../../lib/trayTopple";
-import { WAITER_LINES, waiterLine, waiterVoiceUrl } from "../../../lib/trayVoice";
+import { WAITER_LINES, waiterLine, waiterVoiceUrl, type WaiterLine } from "../../../lib/trayVoice";
 import { GameIntroCinematic } from "../components/GameIntroCinematic";
 import { HostHeader } from "../components/HostHeader";
 import type { HostGameProps } from "../gameDisplays";
@@ -90,7 +90,7 @@ function VoteBar({ endsAt }: { endsAt: number }) {
 const WAITER_DELAY_MS = 250;
 const WAITER_TOPPLE_DELAY_MS = 700;
 /** Konuşma balonunun ekranda kaldığı süre (en uzun replik ~4 sn). */
-const WAITER_BUBBLE_MS = 3800;
+const WAITER_BUBBLE_MS = 4200;
 
 export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGameProps) {
   const { t, locale } = useLocale();
@@ -308,32 +308,37 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
   const scores = revealed || !before ? tray : before;
   const lostPoints = (toppledBy && before?.play.pot[toppledBy]) || 0;
 
-  // Garson konuşur: her anın repliği bir kez çalar, balonu söylerken görünür.
+  // Garson konuşur: her anın repliği bir kez çalar. Bardak konma anı replikten
+  // kısa: söz, sıradaki oylama açılsa da bitene ya da yeni replik gelene kadar sürer.
   // Devrilmede balon yok (üstte devrilme şeridi var), ses tepsi düşerken gelir.
   const line = tray ? waiterLine({ status, hand: tray.hand, move: tray.move, choice: tray.last?.choice ?? null, risk }) : null;
-  const lineKey = line ? `${roundKey}-${status}-${line}` : "";
+  const lineKey = line ? `${roundKey}-${line}` : "";
+  const [speech, setSpeech] = useState<{ key: string; line: WaiterLine } | null>(null);
   const [silentKey, setSilentKey] = useState("");
+  if (line && speech?.key !== lineKey) setSpeech({ key: lineKey, line });
   useEffect(() => {
-    if (!line) return;
+    if (!speech) return;
     const audio = SoundManager.getInstance();
+    const url = waiterVoiceUrl(speech.line, locale);
     const start = setTimeout(
       () => {
         audio.setMusicDuck(0.35);
-        audio.playSFX(waiterVoiceUrl(line, locale), 0.95);
+        audio.playSFX(url, 0.95);
       },
-      status === "tray_topple" ? WAITER_TOPPLE_DELAY_MS : WAITER_DELAY_MS,
+      speech.line.startsWith("devrildi") ? WAITER_TOPPLE_DELAY_MS : WAITER_DELAY_MS,
     );
     const stop = setTimeout(() => {
-      setSilentKey(lineKey);
+      setSilentKey(speech.key);
       audio.setMusicDuck(1);
     }, WAITER_BUBBLE_MS);
     return () => {
       clearTimeout(start);
       clearTimeout(stop);
+      audio.stopSound(url);
       audio.setMusicDuck(1);
     };
-  }, [lineKey, line, locale, status]);
-  const speaking = line && silentKey !== lineKey && status !== "tray_topple" ? line : null;
+  }, [speech, locale]);
+  const speaking = (inPlay || finished) && speech && silentKey !== speech.key && status !== "tray_topple" ? speech : null;
 
   let message = "";
   if (tray && active) {
@@ -397,7 +402,7 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
           <AnimatePresence>
             {speaking && (
               <motion.p
-                key={lineKey}
+                key={speaking.key}
                 data-testid="tray-speech"
                 className="relative max-w-[760px] rounded-3xl bg-ink px-8 py-4 text-center text-3xl font-bold leading-snug text-bg shadow-2xl"
                 style={{ transformOrigin: "50% 100%" }}
@@ -406,7 +411,7 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: DURATION.fast, ease: EASE.out }}
               >
-                {t(`tray.voice.${speaking}`)}
+                {t(`tray.voice.${speaking.line}`)}
                 <span aria-hidden className="absolute -bottom-2.5 left-1/2 h-6 w-6 -translate-x-1/2 rotate-45 bg-ink" />
               </motion.p>
             )}

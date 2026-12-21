@@ -74,6 +74,15 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
   test.setTimeout(5 * 60_000);
   const { tv, phones } = await night(browser, 2);
   try {
+    await tv.page.evaluate(() => {
+      const played: string[] = [];
+      Object.assign(window, { __played: played });
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        this.addEventListener("playing", () => played.push(this.currentSrc), { once: true });
+        return play.call(this);
+      };
+    });
     // Mekân seçilir; TV ve telefonlar aynı mekânı gösterir.
     await startGameFromDashboard(tv.page, "SON BARDAK", async (m) => {
       await m.getByTestId("tray-scene-otel").click();
@@ -107,6 +116,12 @@ test("SON BARDAK: sıra, pas, devrilme ve puan; sınır odaya sızmaz", async ({
     await fire.page.getByTestId("tray-heavy").click();
 
     const second = await waitForMove(tv, 0, 1);
+    // Söz, bardak konma anından uzun: sıradaki oylama açılınca balon yarıda
+    // kesilmez. Ses de gerçekten çalar (yalnız istenmiş olması yetmez).
+    await expect(tv.page.getByTestId("tray-speech")).toContainText("Das ist schwer", { timeout: 1000 });
+    expect(await tv.page.evaluate(() => (window as unknown as { __played: string[] }).__played)).toEqual(
+      expect.arrayContaining([expect.stringContaining("/tray/ses/acilis.de.mp3"), expect.stringContaining("/tray/ses/agir-1.de.mp3")]),
+    );
     expect(second.play.pot).toEqual({ fire: 20, earth: 0 });
     await expect(tv.page.getByTestId("tray-stage")).toHaveAttribute("data-glasses", "1");
     expect((await adminQuery("answers", "room_id", tv.roomId)).filter((a) => a.round_letter === `tray-${first.game_id}-0-0`)).toHaveLength(1);
