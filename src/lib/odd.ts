@@ -156,6 +156,55 @@ export function applyOddRound(
   return { ...state, scores, reveal };
 }
 
+/** Süre dolduktan sonra yoldaki dokunuşlar için tanınan pay. */
+export const ODD_CLOSE_GRACE_MS = 600;
+/** Telefon sonucu TV'den önce söylemesin diye açılışı bu kadar bekler. */
+export const ODD_RESULT_DELAY_MS = 1_000;
+
+/** Turun kapanacağı an: herkes dokunduysa en erken `ODD_MIN_MS`, yoksa süre + pay. */
+export const oddCloseAt = (endsAt: number, everyone: boolean): number =>
+  everyone ? endsAt - ODD_ROUND_MS + ODD_MIN_MS : endsAt + ODD_CLOSE_GRACE_MS;
+
+/** Sütun harfi (A, B, C …) ve hücrenin koordinatı ("C3"): TV ile telefon aynı adı kullanır. */
+export const oddColumnLabel = (col: number): string => String.fromCharCode(65 + col);
+export const oddCellLabel = (cell: number, cols: number): string =>
+  `${oddColumnLabel(cell % cols)}${Math.floor(cell / cols) + 1}`;
+
+/** Geliş sırasındaki cevaplardan geçerli dokunuşlar (sıra korunur). */
+export function oddPicks(
+  answers: readonly { playerId: string; data: unknown }[],
+  cells: number,
+): { id: string; cell: number }[] {
+  const picks: { id: string; cell: number }[] = [];
+  for (const { playerId, data } of answers) {
+    const cell = parseOddPick(data, cells);
+    if (cell !== null) picks.push({ id: playerId, cell });
+  }
+  return picks;
+}
+
+/** Sıradaki (0 tabanlı) bulanın alacağı puan: TV'deki "kaçıncı ne alır" listesi için. */
+export const oddGainAt = (place: number, multiplier = 1): number =>
+  (ODD_BASE_POINTS + ODD_SPEED_BONUS[Math.max(0, Math.min(place, ODD_SPEED_BONUS.length - 1))]) * multiplier;
+
+/** Yanlış hücreye dokunanların sayısı. */
+export const oddWrongCount = (reveal: Pick<OddReveal, "picks" | "finders">): number =>
+  Object.keys(reveal.picks).length - reveal.finders.length;
+
+export type OddOutcome =
+  /** `place` 1 tabanlı: kaçıncı buldu. */
+  | { kind: "found"; place: number; gain: number }
+  | { kind: "wrong"; cell: number }
+  | { kind: "none" };
+
+/** Oyuncunun turdaki sonucu (telefon ekranı için). */
+export function oddOutcome(reveal: OddReveal, playerId: string): OddOutcome {
+  const place = reveal.finders.indexOf(playerId);
+  if (place >= 0) return { kind: "found", place: place + 1, gain: reveal.gains[playerId] ?? 0 };
+  const cell = reveal.picks[playerId];
+  return cell === undefined ? { kind: "none" } : { kind: "wrong", cell };
+}
+
 /**
  * Sunucunun replikleri (`public/fark/ses/<replik>.<dil>.mp3`; metinleri
  * `odd.voice.*` çevirilerinde, ses dosyasıyla birebir aynı).

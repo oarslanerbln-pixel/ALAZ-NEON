@@ -190,3 +190,147 @@ export function lightLayout(seed: number, count: number, aspect = 2): Light[] {
 export const COUNT_LINES = ["acilis", "tam", "son-tur", "kazanan"] as const;
 export type CountLine = (typeof COUNT_LINES)[number];
 export const countVoiceUrl = (line: CountLine, locale: string) => `/isik/ses/${line}.${locale}.mp3`;
+
+// ── Ekranların zamanlaması ve yardımcıları (TV ve telefon aynı sayılarla çalışır) ──
+
+/** Tur açılınca ışıklar yanmadan önceki nefes: gözler telefondan TV'ye dönsün. */
+export const COUNT_LEAD_MS = 2_000;
+/** Sunucunun konuştuğu turlarda (ilk ve son) replik ışıklardan önce bitsin. */
+export const COUNT_LEAD_VOICE_MS = 3_500;
+/** Işıkların sırayla yanması. */
+export const COUNT_STAGGER_MS = 600;
+/** Süre dolduktan sonra yolda kalan tahminler için pay. */
+export const COUNT_GRACE_MS = 800;
+/** Açılış: önce kısa bir karanlık, sonra sayım. */
+export const COUNT_REVEAL_LEAD_MS = 500;
+export const COUNT_COUNTUP_MS = 2_500;
+/** Sayının yerine oturduğu an (açılışın başından). Tablo ve tahminler bundan sonra görünür. */
+export const COUNT_LAND_MS = COUNT_REVEAL_LEAD_MS + COUNT_COUNTUP_MS;
+/** Telefon sonucu TV'nin sayımı bitmeden söylemez. */
+export const COUNT_RESULT_DELAY_MS = COUNT_LAND_MS + 300;
+/** Telefon süreyi biraz erken kapatır: son anda giden tahmin TV'ye yetişsin. */
+export const COUNT_PHONE_EARLY_MS = 500;
+/** TV'de tahmin kartlarına ayrılan göz sayısı; sığmayanlar son gözde "+N" olur. */
+export const COUNT_CHIPS = 8;
+
+export const countLeadMs = (round: number, rounds: number): number =>
+  round === 0 || round === rounds - 1 ? COUNT_LEAD_VOICE_MS : COUNT_LEAD_MS;
+
+/** Yeni turun zamanları: ışıklar `now` + hazırlık süresinde yanar. */
+export const openCountRoundAt = (state: CountState, round: number, now: number): CountState =>
+  openCountRound(state, round, now + countLeadMs(round, state.rounds));
+
+export type CountPhase = "ready" | "show" | "guess";
+
+/** `count_play` içindeki evre: ışıklar yanmadan önce, yanarken, söndükten sonra. */
+export function countPhaseAt(showEndsAt: number, now: number): CountPhase {
+  if (now >= showEndsAt) return "guess";
+  return now >= showEndsAt - COUNT_SHOW_MS ? "show" : "ready";
+}
+
+/**
+ * Turun kapanacağı an. Süre dolunca (yoldaki tahminler için küçük bir payla)
+ * ya da herkes tahmin ettikten az sonra; ışıklar sönmeden asla.
+ * `allAnsweredAt`: herkesin tahmin ettiğinin görüldüğü an, yoksa null.
+ */
+export function countCloseAt(state: Pick<CountState, "show_ends_at" | "guess_ends_at">, allAnsweredAt: number | null): number {
+  const timeUp = state.guess_ends_at + COUNT_GRACE_MS;
+  if (allAnsweredAt === null) return timeUp;
+  return Math.min(timeUp, Math.max(state.show_ends_at, allAnsweredAt) + COUNT_AFTER_ALL_MS);
+}
+
+/**
+ * `elapsedMs` anında yanmış ışık sayısı: ışıklar `totalMs` içinde sırayla yanar.
+ * Açılıştaki büyük sayı da budur (sayı ile yanan ışık hep aynı).
+ */
+export function litCount(count: number, elapsedMs: number, totalMs: number): number {
+  if (elapsedMs <= 0) return 0;
+  if (totalMs <= 0 || elapsedMs >= totalMs) return count;
+  return Math.min(count, Math.floor((count * elapsedMs) / totalMs));
+}
+
+/** Işıkların renk sırası (0…`tones`-1): tohumdan türer, açılışta aynısı gelir. */
+export function lightTones(seed: number, count: number, tones: number): number[] {
+  const random = seeded((seed ^ 0x9e3779b9) >>> 0);
+  return Array.from({ length: count }, () => Math.floor(random() * tones));
+}
+
+/**
+ * Işık çekirdeğinin yarıçapı (sahne boyunun oranı; ışığın `size` çarpanından
+ * önce): en sıkışık iki komşunun çekirdekleri arasında bile boşluk kalır.
+ */
+export function lightRadius(lights: readonly Light[], aspect = 2): number {
+  let fit = Infinity;
+  for (let i = 0; i < lights.length; i++) {
+    for (let j = i + 1; j < lights.length; j++) {
+      const a = lights[i];
+      const b = lights[j];
+      fit = Math.min(fit, Math.hypot((a.x - b.x) * aspect, a.y - b.y) / (a.size + b.size));
+    }
+  }
+  return Math.min(0.05, fit * 0.7);
+}
+
+/** Açılıştan önceki puanlar: tablo, sayı yerine oturana kadar bunu gösterir. */
+export function countScoresBefore(state: Pick<CountState, "scores" | "reveal">): Record<string, number> {
+  const scores = { ...state.scores };
+  for (const [id, points] of Object.entries(state.reveal?.gains ?? {})) scores[id] = (scores[id] ?? 0) - points;
+  return scores;
+}
+
+export type CountOutcome = "none" | "exact" | "closest" | "near" | "far";
+
+/** Oyuncunun turdaki sonucu: tahmin etmedi, tam isabet, en yakın, puan aldı, alamadı. */
+export function countOutcome(reveal: CountReveal, playerId: string): CountOutcome {
+  const guess = reveal.guesses[playerId];
+  if (guess === undefined) return "none";
+  if (guess === reveal.count) return "exact";
+  if (reveal.closest.includes(playerId)) return "closest";
+  return (reveal.gains[playerId] ?? 0) > 0 ? "near" : "far";
+}
+
+export interface CountChip {
+  id: string;
+  guess: number;
+  /** Gerçek sayıdan uzaklık. */
+  error: number;
+  gain: number;
+  closest: boolean;
+  exact: boolean;
+}
+
+/**
+ * TV'deki tahmin kartları: en yakından en uzağa, eşitlikte `order` (odaya
+ * giriş) sırasıyla. `max` göze sığmazsa son göz "+N" sayacına kalır (`more`).
+ */
+export function countChips(reveal: CountReveal, order: readonly string[], max = COUNT_CHIPS): { chips: CountChip[]; more: number } {
+  const ids = [...order.filter((id) => id in reveal.guesses), ...Object.keys(reveal.guesses).filter((id) => !order.includes(id))];
+  const all = ids
+    .map((id, index) => ({ id, index, guess: reveal.guesses[id], error: Math.abs(reveal.guesses[id] - reveal.count) }))
+    .sort((a, b) => a.error - b.error || a.index - b.index)
+    .map(({ id, guess, error }) => ({
+      id,
+      guess,
+      error,
+      gain: reveal.gains[id] ?? 0,
+      closest: reveal.closest.includes(id),
+      exact: error === 0,
+    }));
+  if (all.length <= max) return { chips: all, more: 0 };
+  return { chips: all.slice(0, max - 1), more: all.length - (max - 1) };
+}
+
+/** Telefon tuş takımı: en çok iki hane, başta sıfır yok. `key`: "0"–"9" ya da "del". */
+export function pressCountKey(text: string, key: string): string {
+  if (key === "del") return text.slice(0, -1);
+  if (!/^[0-9]$/.test(key)) return text;
+  if (text.length >= String(COUNT_MAX_GUESS).length || (text === "" && key === "0")) return text;
+  return text + key;
+}
+
+/** Tuş takımındaki metnin tahmin değeri; gönderilemezse null. */
+export function countGuessOf(text: string): number | null {
+  if (!/^[0-9]+$/.test(text)) return null;
+  const value = Number(text);
+  return value >= 1 && value <= COUNT_MAX_GUESS ? value : null;
+}

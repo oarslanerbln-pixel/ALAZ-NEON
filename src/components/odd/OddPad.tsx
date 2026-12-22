@@ -1,0 +1,63 @@
+import { oddCellLabel, oddColumnLabel } from "../../lib/odd";
+
+interface Props {
+  rows: number;
+  cols: number;
+  /** İşaretli hücre (seçili ya da gönderilmiş). */
+  selected: number | null;
+  /** Gönderildi ya da süre doldu: dokunulmaz. */
+  closed: boolean;
+  onSelect: (cell: number) => void;
+}
+
+/**
+ * Telefondaki boş ızgara: TV'dekiyle aynı satır, sütun, harf ve numaralar.
+ * Şekiller yalnız TV'dedir; hücreler düz tuşlardır. En büyük ızgara 5×7 olduğu
+ * için tuşlar küçülür: dokunuş yalnız işaretler, gönderme ayrı düğmededir.
+ */
+export function OddPad({ rows, cols, selected, closed, onSelect }: Props) {
+  const selectedCol = selected === null ? -1 : selected % cols;
+  const selectedRow = selected === null ? -1 : Math.floor(selected / cols);
+  const gap = cols >= 6 ? 4 : 6;
+  return (
+    <div
+      className="mx-auto grid w-full max-w-[26rem]"
+      style={{ gridTemplateColumns: `1.25rem repeat(${cols}, minmax(0, 1fr))`, gap }}
+      data-testid="odd-pad"
+      data-rows={rows}
+      data-cols={cols}
+    >
+      <span aria-hidden="true" />
+      {Array.from({ length: cols }, (_, col) => (
+        <span key={`col-${col}`} className={`text-center text-sm font-extrabold ${col === selectedCol ? "text-accent" : "text-ink-2"}`} aria-hidden="true">
+          {oddColumnLabel(col)}
+        </span>
+      ))}
+      {Array.from({ length: rows }, (_, row) => [
+        <span
+          key={`row-${row}`}
+          className={`flex items-center justify-center text-sm font-extrabold tabular-nums ${row === selectedRow ? "text-accent" : "text-ink-2"}`}
+          aria-hidden="true"
+        >
+          {row + 1}
+        </span>,
+        ...Array.from({ length: cols }, (_, col) => {
+          const cell = row * cols + col;
+          const on = cell === selected;
+          return (
+            <button
+              key={cell}
+              type="button"
+              data-testid={`odd-pad-${cell}`}
+              aria-label={oddCellLabel(cell, cols)}
+              aria-pressed={on}
+              disabled={closed}
+              onClick={() => onSelect(cell)}
+              className={`aspect-square rounded-lg border-2 ${on ? "border-accent bg-accent" : "border-line bg-surface"} ${closed && !on ? "opacity-40" : ""}`}
+            />
+          );
+        }),
+      ])}
+    </div>
+  );
+}

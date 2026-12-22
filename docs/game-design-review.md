@@ -22,6 +22,9 @@ her oyun eşit ağırlıkta, "tutarlı olan şampiyon olur". Kod: `lib/nightLeag
 | HENGAME NOVA | Oynanabilir | Takım · zar | Kazanan takımın üyesine 10, diğerlerine 1 (`teamPoints`) | Zarlı yarış tahtası; zar ve tahta host'ta, piyon oyu `answers`'ta; ödül yok. Bkz. `docs/yaris-oyunu.md` |
 | SON BARDAK | Oynanabilir | Takım · risk | Kazanan takımın üyesine 10, diğerlerine 1 (`teamPoints`) | Sırayla tepsiye bardak; gizli sınır `secret/tray`de, oy `answers`'ta; ödül yok. Bkz. `docs/son-bardak.md` |
 | SON DİLİM | Oynanabilir | Blöf · gizli seçim | Oyun skoru (tek başına uzanılan tabakların puanı; son tur ×2) | Herkes gizlice bir tatlıya uzanır, çarpışan alamaz; vitrin host'ta `secureRandom` ile kurulur, seçim açılışa kadar yalnız `answers`'ta; ödül yok. Bkz. `docs/son-dilim.md` |
+| KAÇ IŞIK? | Oynanabilir | Dikkat · tahmin | Oyun skoru (yakınlığa göre 0–100, tam isabet +50, en yakın +30; son tur ×2) | TV ışıkları birkaç saniye gösterir, herkes sayıyı telefondan yazar; sayı host'ta `secureRandom` ile seçilir ve açılışa kadar `secret/count`'ta; ödül yok. Bkz. `docs/kac-isik.md` |
+| AKLINDA TUT | Oynanabilir | Hafıza | Oyun skoru (baştan doğru her ışık 10, kusursuz dizi +50; son tur ×2) | Dört ışık sırayla yanar, dizi telefondan tekrarlanır ve her tur uzar; dizi açılışa kadar `secret/memory`'de; ödül yok. Bkz. `docs/aklinda-tut.md` |
+| FARKLI OLAN | Oynanabilir | Dikkat · hız | Oyun skoru (doğru hücre 100 + geliş sırasına göre 100/70/50/20; son tur ×2) | Izgaradaki tek farklı şeklin yerini ilk gösteren en çok puanı alır; sıra cevabın sunucu saatinden, hücre açılışa kadar `secret/odd`'da; ödül yok. Bkz. `docs/farkli-olan.md` |
 | YÖRÜNGE SAPANI | Kilitli | Refleks · şut | Oyun skoru (gol başına 100) | Kodda duruyor; uçtan uca testi yeşil olana kadar kilitli |
 
 **Kaldırılan modlar (Ekim 2026 sonu, ürün sahibinin kararı):** mekanda yalnız
@@ -47,6 +50,11 @@ host'ta ana ekrana, misafirde lobiye düşer.
 
 Kaldırılan modların oyuncu yazma izinleri `firestore.rules`'tan da çıktı;
 `test/firestore.rules.test.ts` artık bu yazımların reddedildiğini doğruluyor.
+
+**Şans ve kumar benzeri oyun yok (Aralık 2026, ürün sahibinin kararı):** kataloğa giren
+her oyunda sonucu beceri belirler (dikkat, hafıza, hız, blöf). Taslağı yazılan HENGAME
+TOMBALA (torbadan sayı çekme) bu yüzden yayına alınmadı; yarım hâli yerel `arsiv/tombala`
+dalında durur, birleştirilmez.
 
 ## 2. Bu turda düzeltilenler (yol haritası P0)
 

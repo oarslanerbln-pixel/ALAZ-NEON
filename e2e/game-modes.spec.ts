@@ -224,6 +224,7 @@ test("kilitli mod (BALD VERFÜGBAR) TV'den başlatılamaz; gece lobisinde yalnı
     for (const name of ["HENGAME ARENA", "HENGAME QUIZ", "HENGAME BOMB", "HENGAME NOVA", "SON BARDAK", "SON DİLİM", "KAÇ IŞIK?", "AKLINDA TUT", "FARKLI OLAN"]) {
       await expect(tv.page.getByRole("button", { name, exact: true })).toHaveCount(1);
     }
+    if (process.env.E2E_SHOTS) await tv.page.screenshot({ path: "e2e-results/oyun-panosu.jpg", quality: 80 });
     const locked = tv.page.getByRole("button", { name: /\(Locked\)$/ });
     await expect(locked).toHaveCount(1);
     await expect(locked).toHaveAccessibleName("YÖRÜNGE SAPANI (Locked)");

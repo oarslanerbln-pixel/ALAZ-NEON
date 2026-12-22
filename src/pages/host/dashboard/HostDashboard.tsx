@@ -39,6 +39,8 @@ const PLAYABLE = GAMES.filter((g) => !g.isComingSoon);
 const LOCKED = GAMES.filter((g) => g.isComingSoon);
 /** Üçüncü satır gerekince (5+ oyun) kart yalnız simge ve adı gösterir; taşma olmaz. */
 const COMPACT_CARDS = PLAYABLE.length > 4;
+/** Dördüncü satır gerekince (7+ oyun) üç sütuna geçilir; ad iki satıra bölünür. */
+const DENSE_CARDS = PLAYABLE.length > 6;
 
 interface HostDashboardProps {
   room: Room;
@@ -295,25 +297,25 @@ export function HostDashboard({ room, players, updateRoomStatus }: HostDashboard
           {/* Oyun seçimi (personel): oynanabilir kartlar, altta kilitliler */}
           <div className="flex flex-col min-h-0">
             <h2 className="text-3xl font-semibold text-ink-2 mb-6">{t("host.selectGame")}</h2>
-            <div className="flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-6">
+            <div className={`flex-1 min-h-0 grid auto-rows-fr gap-6 ${DENSE_CARDS ? "grid-cols-3" : "grid-cols-2"}`}>
               {PLAYABLE.map((game) => (
                 <button
                   key={game.id}
                   type="button"
                   onClick={() => handleStartGame(game.id)}
                   aria-label={`${game.titlePrefix} ${game.titleHighlight}`}
-                  className="group surface rounded-3xl p-7 min-h-0 flex flex-col text-left transition-colors hover:border-accent/60"
+                  className={`group surface rounded-3xl min-h-0 flex flex-col text-left transition-colors hover:border-accent/60 ${DENSE_CARDS ? "p-6" : "p-7"}`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="w-20 h-20 rounded-2xl bg-surface-2 flex items-center justify-center text-accent">
-                      <GameAnimatedLogo game={game.id} size="md" className="w-12 h-12" />
+                    <span className={`rounded-2xl bg-surface-2 flex items-center justify-center text-accent ${DENSE_CARDS ? "w-16 h-16" : "w-20 h-20"}`}>
+                      <GameAnimatedLogo game={game.id} size="md" className={DENSE_CARDS ? "w-10 h-10" : "w-12 h-12"} />
                     </span>
                     <span className="text-2xl text-ink-3">
                       {t(GAME_CATEGORY_KEY[game.category])}
                     </span>
                   </div>
-                  <h3 className="mt-4 text-5xl font-extrabold text-ink tracking-tight">
-                    {game.titlePrefix} <span className="text-accent">{game.titleHighlight}</span>
+                  <h3 className={`font-extrabold text-ink tracking-tight ${DENSE_CARDS ? "mt-auto pt-3 text-4xl leading-tight" : "mt-4 text-5xl"}`}>
+                    {game.titlePrefix} <span className={`text-accent ${DENSE_CARDS ? "block" : ""}`}>{game.titleHighlight}</span>
                   </h3>
                   {!COMPACT_CARDS && (
                     <>

@@ -11,7 +11,10 @@ Oyun kataloğu bilerek dar: oynanabilir modlar HENGAME ARENA (`scattegories`),
 QUIZ, BOMB, NOVA (`race`, zarlı takım yarışı; `docs/yaris-oyunu.md`) ve
 SON BARDAK (`tray`, tepsiyi deviren kaybeder; `docs/son-bardak.md`);
 SON DİLİM (`slice`, aynı tatlıya iki kişi uzanırsa kimse alamaz; `docs/son-dilim.md`);
+KAÇ IŞIK? (`count`, ışıkları say; `docs/kac-isik.md`), AKLINDA TUT (`memory`, ışık dizisini
+tekrarla; `docs/aklinda-tut.md`) ve FARKLI OLAN (`odd`, farklı şekli ilk bul; `docs/farkli-olan.md`);
 YÖRÜNGE SAPANI (`slingshot`) kodda ama kilitli (`isComingSoon`).
+Katalogda şans/kumar benzeri oyun yok (ürün sahibinin kararı): sonuç beceriye dayanmalı.
 Kaldırılan modlar ve gerekçesi: `docs/game-design-review.md` §1.
 
 ## Komutlar
