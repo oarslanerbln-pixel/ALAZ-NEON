@@ -98,6 +98,26 @@ export class SoundManager {
       master.gain.setValueAtTime(volume, now);
       master.connect(ctx.destination);
 
+      // synth:tone:<hz> — kısa, yumuşak bir nota (AKLINDA TUT'ta her ışığın kendi sesi).
+      if (type.startsWith(TONE_PREFIX)) {
+        const hz = Number(type.slice(TONE_PREFIX.length));
+        if (Number.isFinite(hz) && hz >= 80 && hz <= 4000) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(hz, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.5, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+        setTimeout(() => ctx.close(), 600);
+        return;
+      }
+
       switch (type) {
         case "synth:click": {
           const osc = ctx.createOscillator();
@@ -438,12 +458,24 @@ export class SoundManager {
  * Kendi mp3'ünü eklemek için: dosyayı public/audio/<isim>.mp3 olarak koy —
  * kod otomatik olarak dosyayı tercih eder, synth yedeği devre dışı kalır.
  */
+const TONE_PREFIX = "synth:tone:";
+/** Sentezlenen kısa nota; `playSFX(toneSound(440))` ile çalınır. */
+export const toneSound = (hz: number): string => `${TONE_PREFIX}${hz}`;
+
 export const sounds = {
   // Müzik (yerel dosya, döngü)
   LOBBY_AMBIENT: "/audio/lobby-ambient.mp3",
   GAME_PULSE: "/audio/game-pulse.mp3",
   // Uzun/atmosferik efektler (yerel dosya)
   CINEMATIC_BOOM: "/audio/cinematic-boom.mp3",
+  // Kısa gerçek efektler (yerel dosya; yüklenemezse synth karşılığı çalar)
+  GLASS_LIGHT: "/audio/sfx/bardak-hafif.mp3",
+  GLASS_HEAVY: "/audio/sfx/bardak-agir.mp3",
+  TRAY_CRASH: "/audio/sfx/tepsi-devrildi.mp3",
+  PLATE_WIN: "/audio/sfx/tabak-kapildi.mp3",
+  PLATE_CLASH: "/audio/sfx/tabak-carpisti.mp3",
+  LIGHTS_ON: "/audio/sfx/isik-yan.mp3",
+  LIGHTS_OFF: "/audio/sfx/isik-son.mp3",
   // Kısa SFX — zaten kod içinde üretiliyor, dosya gerekmiyor
   START_JAZZ: "synth:burn",
   SUCCESS: "synth:success",
@@ -461,4 +493,11 @@ const SYNTH_FALLBACK: Record<string, string> = {
   [sounds.LOBBY_AMBIENT]: "synth:pad",
   [sounds.GAME_PULSE]: "synth:pad",
   [sounds.CINEMATIC_BOOM]: "synth:boom",
+  [sounds.GLASS_LIGHT]: "synth:click",
+  [sounds.GLASS_HEAVY]: "synth:click",
+  [sounds.TRAY_CRASH]: "synth:failure",
+  [sounds.PLATE_WIN]: "synth:success",
+  [sounds.PLATE_CLASH]: "synth:failure",
+  [sounds.LIGHTS_ON]: "synth:success",
+  [sounds.LIGHTS_OFF]: "synth:click",
 };

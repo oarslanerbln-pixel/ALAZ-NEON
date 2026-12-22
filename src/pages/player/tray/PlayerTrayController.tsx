@@ -106,9 +106,18 @@ export function PlayerTrayController({ room, player }: PlayerGameProps) {
   const [revealedKey, setRevealedKey] = useState("");
   useEffect(() => {
     if (!toppling) return;
-    const timer = setTimeout(() => setRevealedKey(roundKey), TOPPLE_RESULT_MS);
+    const timer = setTimeout(() => {
+      setRevealedKey(roundKey);
+      // Tepsi TV'de yere indiği anda telefon da sarsılır.
+      haptics.impact();
+    }, TOPPLE_RESULT_MS);
     return () => clearTimeout(timer);
   }, [toppling, roundKey]);
+
+  const wonGame = status === "tray_finished" && tray !== null && team !== null && tray.winners.includes(team);
+  useEffect(() => {
+    if (wonGame) haptics.success();
+  }, [wonGame]);
 
   const badge = (id: RaceTeamId) => (
     <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-base font-semibold text-ink">

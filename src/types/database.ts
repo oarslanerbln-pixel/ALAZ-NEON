@@ -2,6 +2,10 @@
 import type { Locale } from "../lib/i18n";
 import type { FieldValue, Timestamp } from "firebase/firestore";
 import type { RaceState } from "../lib/race";
+import type { CountState } from "../lib/count";
+import type { MemoryState } from "../lib/memory";
+import type { OddState } from "../lib/odd";
+import type { SliceState } from "../lib/slice";
 import type { TrayState } from "../lib/tray";
 
 export type RoomStatus =
@@ -38,10 +42,26 @@ export type RoomStatus =
   | "tray_vote"
   | "tray_place"
   | "tray_topple"
-  | "tray_finished";
+  | "tray_finished"
+  | "slice_intro"
+  | "slice_pick"
+  | "slice_reveal"
+  | "slice_finished"
+  | "count_intro"
+  | "count_play"
+  | "count_reveal"
+  | "count_finished"
+  | "memory_intro"
+  | "memory_play"
+  | "memory_reveal"
+  | "memory_finished"
+  | "odd_intro"
+  | "odd_play"
+  | "odd_reveal"
+  | "odd_finished";
 
 export type GameMode = "individual" | "team";
-export type GameType = "scattegories" | "quiz" | "bomb" | "slingshot" | "race" | "tray";
+export type GameType = "scattegories" | "quiz" | "bomb" | "slingshot" | "race" | "tray" | "slice" | "count" | "memory" | "odd";
 
 export type QuizOption = "A" | "B" | "C" | "D";
 
@@ -140,6 +160,15 @@ export interface Room {
   tray?: TrayState | null;
   /** SON BARDAK mekânı (components/tray/trayScenes); oyun başlarken seçilir. */
   tray_scene?: string;
+  // SON DİLİM: vitrin, puanlar ve açılan seçimler (bkz. lib/slice). Seçimler
+  // açılışa kadar yalnız `answers`'ta durur.
+  slice?: SliceState | null;
+  // KAÇ IŞIK? / AKLINDA TUT / FARKLI OLAN: tur, süreler, puanlar ve açılan sonuç
+  // (bkz. lib/count, lib/memory, lib/odd). Turun gizlisi (ışık sayısı, dizi,
+  // farklı hücre) açılışa kadar rooms/{id}/secret/<oyun> içinde (lib/roundSecret).
+  count?: CountState | null;
+  memory?: MemoryState | null;
+  odd?: OddState | null;
   // Mekan markalaması — oda açılırken o anki aktif mekan profilinden
   // KOPYALANIR (canlı referans değil). Böylece bir mekana satış sonrası
   // marka değiştirilse bile geçmiş odaların/demoların markası değişmez.

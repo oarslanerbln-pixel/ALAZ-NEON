@@ -117,7 +117,7 @@ async function dismissShowcaseOnAction(tv: Page): Promise<void> {
  */
 export async function startGameFromDashboard(
   tv: Page,
-  game: "QUIZ" | "ARENA" | "BOMB" | "NOVA" | "SON BARDAK" | "YÖRÜNGE SAPANI",
+  game: "QUIZ" | "ARENA" | "BOMB" | "NOVA" | "SON BARDAK" | "SON DİLİM" | "KAÇ IŞIK?" | "AKLINDA TUT" | "FARKLI OLAN" | "YÖRÜNGE SAPANI",
   configure?: (modal: Page) => Promise<void>,
 ): Promise<void> {
   // Amiral gemisi modlar "HENGAME <AD>", diğerleri kendi iki kelimelik adıyla.

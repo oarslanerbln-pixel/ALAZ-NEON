@@ -7,7 +7,7 @@ import { RaceGlyph } from "../../../components/race/RaceGlyph";
 import { TVScaleFrame } from "../../../components/TVScaleFrame";
 import { preloadTrayAssets } from "../../../components/tray/trayAssets";
 import { sceneOf } from "../../../components/tray/trayScenes";
-import { TrayStage } from "../../../components/tray/TrayStage";
+import { DROP_MS, TrayStage } from "../../../components/tray/TrayStage";
 import { useLocale } from "../../../hooks/useLocale";
 import { SoundManager, sounds } from "../../../lib/audio";
 import { db } from "../../../lib/firebase";
@@ -89,6 +89,8 @@ function VoteBar({ endsAt }: { endsAt: number }) {
 /** Garson konuşmaya bardak inerken başlar; devrilmede tepsi düşerken. */
 const WAITER_DELAY_MS = 250;
 const WAITER_TOPPLE_DELAY_MS = 700;
+/** Tepsi yatıp bardaklar kaymaya başlayınca kırılma sesi girer. */
+const TOPPLE_SOUND_DELAY_MS = 350;
 /** Konuşma balonunun ekranda kaldığı süre (en uzun replik ~4 sn). */
 const WAITER_BUBBLE_MS = 4200;
 
@@ -269,9 +271,18 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
   }, [status, roundKey, openVote, startHand, finish]);
 
   const placedGlass = status === "tray_place" && tray !== null && tray.last?.choice !== "pass";
+  const heavyGlass = tray?.last?.choice === "heavy";
   useEffect(() => {
-    if (placedGlass || status === "tray_topple") SoundManager.getInstance().playSFX(sounds.CLICK, 0.6);
-  }, [placedGlass, status, roundKey]);
+    const audio = SoundManager.getInstance();
+    // Ses bardağın tepsiye değdiği ana denk gelir; devrilmede tepsi önce yatar.
+    if (status === "tray_topple") {
+      const timer = setTimeout(() => audio.playSFX(sounds.TRAY_CRASH, 0.9), TOPPLE_SOUND_DELAY_MS);
+      return () => clearTimeout(timer);
+    }
+    if (!placedGlass) return;
+    const timer = setTimeout(() => audio.playSFX(heavyGlass ? sounds.GLASS_HEAVY : sounds.GLASS_LIGHT, 0.7), DROP_MS);
+    return () => clearTimeout(timer);
+  }, [placedGlass, heavyGlass, status, roundKey]);
 
   // Devrilme odaya hemen yazılır ama TV önce gösteriyi oynatır: puanlar ve
   // iddialar o ana kadar oylama sırasındaki hâliyle durur, sonucu ele vermez.
@@ -394,6 +405,7 @@ export function HostTrayDisplay({ room, players, updateRoomStatus }: HostGamePro
             dropping={placedGlass || toppledBy !== null}
             swaying={inPlay}
             toppling={toppledBy !== null}
+            speaking={speaking !== null}
             scene={scene}
           />
         )}

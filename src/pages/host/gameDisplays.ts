@@ -22,6 +22,10 @@ const HOST_GAME_LOADERS: Record<RoutedGame, Loader> = {
   bomb: () => import("./bomb/HostBombDisplay").then((m) => ({ default: m.HostBombDisplay })),
   race: () => import("./race/HostRaceDisplay").then((m) => ({ default: m.HostRaceDisplay })),
   tray: () => import("./tray/HostTrayDisplay").then((m) => ({ default: m.HostTrayDisplay })),
+  slice: () => import("./slice/HostSliceDisplay").then((m) => ({ default: m.HostSliceDisplay })),
+  count: () => import("./count/HostCountDisplay").then((m) => ({ default: m.HostCountDisplay })),
+  memory: () => import("./memory/HostMemoryDisplay").then((m) => ({ default: m.HostMemoryDisplay })),
+  odd: () => import("./odd/HostOddDisplay").then((m) => ({ default: m.HostOddDisplay })),
   slingshot: () => import("./slingshot/HostSlingshotDisplay").then((m) => ({ default: m.HostSlingshotDisplay })),
 };
 

@@ -50,6 +50,14 @@ function renderGameEmblem(game: GameType): ReactElement {
       return <NovaLogo />;
     case "tray":
       return <TrayLogo />;
+    case "slice":
+      return <SliceLogo />;
+    case "count":
+      return <CountLogo />;
+    case "memory":
+      return <MemoryLogo />;
+    case "odd":
+      return <OddLogo />;
     case "slingshot":
       return <SlingshotLogo />;
   }
@@ -210,6 +218,64 @@ function TrayLogo() {
         <path d="M54 66 L50 18 H78 L74 66 Z" fillOpacity="0.55" />
       </g>
       <path d="M50 78 V92 M36 92 H64" stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SON DİLİM - Tabakta tek dilim
+   ───────────────────────────────────────────────────────────── */
+function SliceLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="currentColor">
+      <ellipse cx="50" cy="80" rx="44" ry="9" fillOpacity="0.55" />
+      <path d="M14 74 L80 74 L80 40 Z" />
+      <path d="M14 74 L80 40 L80 30 Z" fill="#ffffff" />
+      <circle cx="74" cy="24" r="7" fill="#ffffff" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   KAÇ IŞIK? - Dağınık ışıklar
+   ───────────────────────────────────────────────────────────── */
+function CountLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="currentColor">
+      <circle cx="26" cy="30" r="9" />
+      <circle cx="62" cy="20" r="6" fill="#ffffff" />
+      <circle cx="80" cy="48" r="10" fillOpacity="0.55" />
+      <circle cx="44" cy="56" r="7" fill="#ffffff" />
+      <circle cx="20" cy="74" r="6" fillOpacity="0.55" />
+      <circle cx="66" cy="80" r="9" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   AKLINDA TUT - Dört ışık, biri yanıyor
+   ───────────────────────────────────────────────────────────── */
+function MemoryLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="currentColor">
+      <rect x="10" y="10" width="36" height="36" rx="10" fill="#ffffff" />
+      <rect x="54" y="10" width="36" height="36" rx="10" fillOpacity="0.4" />
+      <rect x="10" y="54" width="36" height="36" rx="10" fillOpacity="0.4" />
+      <rect x="54" y="54" width="36" height="36" rx="10" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   FARKLI OLAN - Biri başka yöne bakan oklar
+   ───────────────────────────────────────────────────────────── */
+function OddLogo() {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible text-accent" fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 34 L26 18 L40 34" strokeOpacity="0.55" />
+      <path d="M60 34 L74 18 L88 34" strokeOpacity="0.55" />
+      <path d="M12 66 L26 82 L40 66" stroke="#ffffff" />
+      <path d="M60 82 L74 66 L88 82" strokeOpacity="0.55" />
     </svg>
   );
 }
