@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { ConfettiCanvas } from "../../../components/ConfettiCanvas";
 import { CountPlayStage, CountRevealStage } from "../../../components/count/CountStage";
 import { LightCluster } from "../../../components/count/LightCluster";
 import { useCountPhase, useCountReveal } from "../../../components/count/useCountClock";
@@ -55,6 +54,7 @@ interface RoundSecret extends CountSecret {
 
 const NO_GUESSES: Record<string, number> = {};
 const NO_SCORES: Record<string, number> = {};
+const NO_ONE: ReadonlySet<string> = new Set();
 
 /** Bitişte önce fanfar çalar, sunucu sonra konuşur. */
 const VOICE_WINNER_DELAY_MS = 1200;
@@ -230,6 +230,7 @@ export function HostCountDisplay({ room, players, updateRoomStatus, updatePlayer
   const revealing = reveal !== null;
   const clock = useCountReveal(roundKey, revealing);
   const landed = revealing && clock.landed;
+  const scored = revealing && clock.scored;
   const anyExact = reveal !== null && Object.values(reveal.guesses).includes(reveal.count);
 
   // Işıklar yanar, söner; açılışta yeniden yanar ve sayı yerine oturur.
@@ -277,14 +278,15 @@ export function HostCountDisplay({ room, players, updateRoomStatus, updatePlayer
   const nameOf = useCallback((id: string) => names.get(id) ?? "?", [names]);
   const playerIds = useMemo(() => players.map((p) => p.id), [players]);
 
-  // Tablo, sayı yerine oturana kadar turdan önceki puanı gösterir.
+  // Tablo, tahminler dizilene kadar turdan önceki puanı gösterir.
   const scores = count?.scores ?? NO_SCORES;
   const shownScores = useMemo(
-    () => (reveal && !landed ? countScoresBefore({ scores, reveal }) : scores),
-    [scores, reveal, landed],
+    () => (reveal && !scored ? countScoresBefore({ scores, reveal }) : scores),
+    [scores, reveal, scored],
   );
   const standings = useMemo(() => rankByScore(shownScores, playerIds), [shownScores, playerIds]);
-  const gained = useMemo(() => new Set(landed && reveal ? Object.keys(reveal.gains) : []), [landed, reveal]);
+  const gained = useMemo(() => new Set(scored && reveal ? Object.keys(reveal.gains) : []), [scored, reveal]);
+  const answered = useMemo(() => (playing ? new Set(Object.keys(guesses)) : NO_ONE), [playing, guesses]);
   const chips = useMemo(() => (reveal ? countChips(reveal, playerIds) : null), [reveal, playerIds]);
   const answeredCount = reveal ? playerIds.filter((id) => id in reveal.guesses).length : playerIds.filter((id) => id in guesses).length;
 
@@ -374,7 +376,7 @@ export function HostCountDisplay({ room, players, updateRoomStatus, updatePlayer
                   {reveal && chips ? (
                     <CountRevealStage key={`${roundKey}-reveal`} reveal={reveal} clock={clock} chips={chips.chips} more={chips.more} nameOf={nameOf} />
                   ) : (
-                    <CountPlayStage key={roundKey} phase={phase} lights={secretReady ? secret : null} showStartsAt={showEndsAt - COUNT_SHOW_MS} />
+                    <CountPlayStage key={roundKey} phase={phase} lights={secretReady ? secret : null} showStartsAt={showEndsAt - COUNT_SHOW_MS} guessEndsAt={guessEndsAt} />
                   )}
                   <NeonRoundBar
                     round={count.round}
@@ -386,13 +388,12 @@ export function HostCountDisplay({ room, players, updateRoomStatus, updatePlayer
                     timer={timer}
                     testId="count"
                   />
-                  <NeonStandings standings={standings} nameOf={nameOf} gained={gained} testId="count" />
+                  <NeonStandings standings={standings} nameOf={nameOf} gained={gained} answered={answered} gains={scored && reveal ? reveal.gains : undefined} testId="count" />
                 </motion.div>
               )}
 
               {finished && (
                 <motion.div key="finished" className="h-full w-full" data-testid="count-finished" {...fade}>
-                  {(standings[0]?.score ?? 0) > 0 && <ConfettiCanvas trigger autoCannon className="pointer-events-none" />}
                   <NeonFinale
                     standings={standings}
                     nameOf={nameOf}

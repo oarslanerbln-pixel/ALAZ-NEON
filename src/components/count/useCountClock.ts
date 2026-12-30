@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { COUNT_LAND_MS, COUNT_SHOW_MS, countPhaseAt, type CountPhase } from "../../lib/count";
+import { COUNT_LAND_MS, COUNT_POINTS_MS, COUNT_SHOW_MS, countPhaseAt, type CountPhase } from "../../lib/count";
 
 /**
  * `count_play` içindeki evre, TV'nin kendi saatiyle: sınırlar (ışıklar yandı,
@@ -23,11 +23,13 @@ export function useCountPhase(roundKey: string, showEndsAt: number, active: bool
 export interface CountRevealClock {
   /** Açılışın bu ekranda başladığı an; henüz başlamadıysa 0. */
   startAt: number;
-  /** Sayı yerine oturdu: tablo ve tahminler artık görünebilir. */
+  /** Sayı yerine oturdu: mühür ve tahminler artık görünebilir. */
   landed: boolean;
+  /** Tahminler dizildi: puanlar tabloya iner. */
+  scored: boolean;
 }
 
-const IDLE: CountRevealClock = { startAt: 0, landed: false };
+const IDLE: CountRevealClock = { startAt: 0, landed: false, scored: false };
 
 /**
  * Açılışın saati. Odaya yalnız sonuç yazılır; sayım TV'nin kendi saatiyle
@@ -39,11 +41,13 @@ export function useCountReveal(roundKey: string, active: boolean): CountRevealCl
   useEffect(() => {
     if (!active || !roundKey) return;
     const startAt = Date.now();
-    const begin = setTimeout(() => setState({ key: roundKey, startAt, landed: false }), 0);
-    const land = setTimeout(() => setState({ key: roundKey, startAt, landed: true }), COUNT_LAND_MS);
+    const begin = setTimeout(() => setState({ key: roundKey, startAt, landed: false, scored: false }), 0);
+    const land = setTimeout(() => setState({ key: roundKey, startAt, landed: true, scored: false }), COUNT_LAND_MS);
+    const score = setTimeout(() => setState({ key: roundKey, startAt, landed: true, scored: true }), COUNT_POINTS_MS);
     return () => {
       clearTimeout(begin);
       clearTimeout(land);
+      clearTimeout(score);
     };
   }, [roundKey, active]);
   return active && state.key === roundKey ? state : IDLE;

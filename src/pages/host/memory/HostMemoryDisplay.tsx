@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { ConfettiCanvas } from "../../../components/ConfettiCanvas";
 import { MEMORY_SIGNS } from "../../../components/memory/memoryArt";
 import { MemoryRevealPanel } from "../../../components/memory/MemoryRevealPanel";
 import { MemoryDots, MemorySignRow } from "../../../components/memory/MemorySignRow";
@@ -24,6 +23,7 @@ import {
   MEMORY_AFTER_ALL_MS,
   MEMORY_CLOSE_GRACE_MS,
   MEMORY_LINES,
+  MEMORY_RESULT_DELAY_MS,
   MEMORY_REVEAL_MS,
   MEMORY_ROWS_DELAY_MS,
   anyPerfect,
@@ -63,8 +63,6 @@ const BUBBLE_MS: Record<MemoryLine, number> = { acilis: 4200, "son-tur": 4200, k
 /** Dizi kaydedilemezse tur açılmaz; birkaç kez yeniden denenir. */
 const SAVE_TRIES = 5;
 const SAVE_RETRY_MS = 2_000;
-/** Cevap sırasında tabelaların altında adı görünen oyuncu sayısı. */
-const ANSWERED_CHIPS = 8;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -78,6 +76,7 @@ export function HostMemoryDisplay({ room, players, updateRoomStatus, updatePlaye
   const [secret, setSecret] = useState<{ key: string; sequence: number[] } | null>(null);
   const [inputKey, setInputKey] = useState("");
   const [rowsKey, setRowsKey] = useState("");
+  const [gainsKey, setGainsKey] = useState("");
 
   // Zamanlayıcılar her zaman güncel odayı görsün.
   const latest = useRef({ memory, status, players, roomId: room.id });
@@ -241,10 +240,12 @@ export function HostMemoryDisplay({ room, players, updateRoomStatus, updatePlaye
   const revealing = status === "memory_reveal" && memory?.reveal != null;
   const reveal = revealing ? (memory?.reveal ?? null) : null;
 
-  // Açılış: önce doğru dizi, sonra satırlar; süre dolunca sıradaki tur ya da bitiş.
+  // Açılış: önce doğru dizi, sonra satırlar, sonra puanlar tabloya; süre dolunca sıradaki tur ya da bitiş.
   useEffect(() => {
     if (!revealing || !roundKey) return;
     const rows = setTimeout(() => setRowsKey(roundKey), MEMORY_ROWS_DELAY_MS);
+    // Tablo telefonlarla aynı anda güncellenir: önce satırlar okunur.
+    const gains = setTimeout(() => setGainsKey(roundKey), MEMORY_RESULT_DELAY_MS);
     const next = setTimeout(() => {
       const now = latest.current;
       if (advancedKey.current === roundKey || now.status !== "memory_reveal" || !now.memory || memoryRoundKey(now.memory) !== roundKey) return;
@@ -254,10 +255,12 @@ export function HostMemoryDisplay({ room, players, updateRoomStatus, updatePlaye
     }, MEMORY_REVEAL_MS);
     return () => {
       clearTimeout(rows);
+      clearTimeout(gains);
       clearTimeout(next);
     };
   }, [revealing, roundKey, openRound, finish]);
   const rowsShown = revealing && rowsKey === roundKey;
+  const gainsShown = revealing && gainsKey === roundKey;
 
   // Tabelalar sönerken ve doğru dizi açılırken birer ışık sesi.
   useEffect(() => {
@@ -300,12 +303,13 @@ export function HostMemoryDisplay({ room, players, updateRoomStatus, updatePlaye
   const nameOf = useCallback((id: string) => names.get(id) ?? "?", [names]);
   const playerIds = useMemo(() => players.map((p) => p.id), [players]);
 
-  // Satırlar görünene kadar tablo turun puanını ele vermez.
-  const shownScores = useMemo(() => (memory ? (revealing && !rowsShown ? memoryScoresBefore(memory) : memory.scores) : {}), [memory, revealing, rowsShown]);
+  // Puanlar tabloya inene kadar tablo turun puanını ele vermez.
+  const shownScores = useMemo(() => (memory ? (revealing && !gainsShown ? memoryScoresBefore(memory) : memory.scores) : {}), [memory, revealing, gainsShown]);
   const standings = useMemo(() => rankByScore(shownScores, playerIds), [shownScores, playerIds]);
-  const gained = useMemo(() => new Set(reveal && rowsShown ? Object.keys(reveal.gains) : []), [reveal, rowsShown]);
+  const gained = useMemo(() => new Set(reveal && gainsShown ? Object.keys(reveal.gains) : []), [reveal, gainsShown]);
   const rows = useMemo(() => (reveal ? memoryRevealRows(reveal, playerIds) : []), [reveal, playerIds]);
   const answeredIds = reveal ? playerIds.filter((id) => id in reveal.correct) : playerIds.filter((id) => id in byPlayer);
+  const answered = useMemo(() => new Set(playing ? Object.keys(byPlayer) : []), [playing, byPlayer]);
 
   // Sunucu konuşur: her anın repliği bir kez çalar.
   let line: MemoryLine | null = null;
@@ -384,32 +388,18 @@ export function HostMemoryDisplay({ room, players, updateRoomStatus, updatePlaye
                     timer={phase === "input" ? { key: showKey, endsAt: inputEndsAt, totalMs: inputMs(memory.length) } : null}
                     testId="memory"
                   />
-                  <NeonStandings standings={standings} nameOf={nameOf} gained={gained} testId="memory" />
+                  <NeonStandings standings={standings} nameOf={nameOf} gained={gained} answered={answered} gains={reveal && gainsShown ? reveal.gains : undefined} testId="memory" />
 
                   <div className="absolute bottom-0 left-0 top-[188px] w-[1300px]">
                     <AnimatePresence mode="wait">
                       {reveal ? (
                         <motion.div key={`reveal-${roundKey}`} className="h-full w-full" {...fade}>
-                          <MemoryRevealPanel sequence={reveal.sequence} rows={rows} nameOf={nameOf} showRows={rowsShown} />
+                          <MemoryRevealPanel sequence={reveal.sequence} rows={rows} nameOf={nameOf} showRows={rowsShown} resultsOut={gainsShown} roundKey={roundKey} />
                         </motion.div>
                       ) : (
                         <motion.div key={`signs-${roundKey}`} className="flex h-full w-full flex-col items-center justify-center gap-12" {...fade}>
-                          <MemorySignRow lit={playback.lit?.pad ?? null} dimmed={phase === "input"} />
+                          <MemorySignRow lit={playback.lit?.pad ?? null} dimmed={phase === "input"} endsAt={phase === "input" ? inputEndsAt : null} />
                           <MemoryDots total={memory.length} filled={phase === "input" ? memory.length : playback.played} />
-                          <ul className="flex h-12 list-none flex-wrap items-center justify-center gap-3 overflow-hidden" data-testid="memory-answered">
-                            {phase === "input" &&
-                              answeredIds.slice(0, ANSWERED_CHIPS).map((id) => (
-                                <motion.li
-                                  key={id}
-                                  className="surface max-w-[220px] truncate rounded-full px-5 py-1.5 text-2xl font-semibold text-ink"
-                                  initial={{ opacity: 0, scale: 0.8 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  transition={{ duration: DURATION.base }}
-                                >
-                                  ✓ {nameOf(id)}
-                                </motion.li>
-                              ))}
-                          </ul>
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -419,7 +409,6 @@ export function HostMemoryDisplay({ room, players, updateRoomStatus, updatePlaye
 
               {finished && (
                 <motion.div key="finished" className="h-full w-full" data-testid="memory-finished" {...fade}>
-                  {(standings[0]?.score ?? 0) > 0 && <ConfettiCanvas trigger autoCannon className="pointer-events-none" />}
                   <NeonFinale
                     standings={standings}
                     nameOf={nameOf}

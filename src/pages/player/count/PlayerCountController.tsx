@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { collection, getDocs, query, where } from "firebase/firestore";
 
+import { AnimatedNumber } from "../../../components/AnimatedNumber";
 import { CountKeypad, CountTile } from "../../../components/count/CountKeypad";
 import { NeonBackdrop } from "../../../components/neon/NeonBackdrop";
 import { NeonPhoneHeader } from "../../../components/neon/NeonPhoneHeader";
+import { NeonRankLine } from "../../../components/neon/NeonRankLine";
 import { useLocale } from "../../../hooks/useLocale";
 import { submitAnswer } from "../../../lib/answerWrites";
 import {
@@ -22,7 +25,8 @@ import { countdownDeadline } from "../../../lib/countdown";
 import { db } from "../../../lib/firebase";
 import { gameTitle } from "../../../lib/gameCatalog";
 import { haptics } from "../../../lib/haptics";
-import { rankByScore } from "../../../lib/standings";
+import { SPRING } from "../../../lib/motion";
+import { rankByScore, rankClimbs } from "../../../lib/standings";
 import { PlayerStageScreen } from "../components/PlayerStageScreen";
 import type { PlayerGameProps } from "../gameControllers";
 
@@ -217,9 +221,19 @@ export function PlayerCountController({ room, player }: PlayerGameProps) {
         rounds={count.rounds}
         score={myScore}
         timer={guessing ? { key: roundKey, endsAt: clock.endsAt, totalMs: GUESS_MS } : null}
+        tickHaptics={guessing}
       />
     );
     if (reveal && outcome) {
+      // Tabloda olmayan oyuncunun puanı 0'dır: sırayı bilmek için ayrıca liste okunmaz.
+      const standings = rankByScore(count.scores, [...new Set([...Object.keys(count.scores), player.id])]);
+      const rankLine = (
+        <NeonRankLine
+          rank={standings.find((s) => s.id === player.id)?.rank ?? standings.length}
+          climb={rankClimbs(standings, reveal.gains)[player.id] ?? 0}
+          anyPoints={(standings[0]?.score ?? 0) > 0}
+        />
+      );
       const guess = reveal.guesses[player.id];
       const gain = reveal.gains[player.id] ?? 0;
       if (!resultShown) {
@@ -235,7 +249,9 @@ export function PlayerCountController({ room, player }: PlayerGameProps) {
       } else if (guess === undefined) {
         screen = (
           <div className="flex flex-1 flex-col" data-testid="count-result" data-result="none" data-gain={0}>
-            <PlayerStageScreen hero={<CountTile label={t("count.actual")} value={String(reveal.count)} lit />} title={t("neon.noAnswer")} waiting />
+            <PlayerStageScreen hero={<CountTile label={t("count.actual")} value={String(reveal.count)} lit />} title={t("neon.noAnswer")} waiting>
+              {rankLine}
+            </PlayerStageScreen>
           </div>
         );
       } else {
@@ -258,8 +274,9 @@ export function PlayerCountController({ room, player }: PlayerGameProps) {
                 data-testid="count-gain"
                 className={`rounded-full px-5 py-2 text-xl font-extrabold tabular-nums ${gain > 0 ? "bg-accent text-bg" : "border border-line bg-surface text-ink-2"}`}
               >
-                {t("neon.gain", gain)}
+                <AnimatedNumber value={gain} from={0} duration={0.7} format={(n) => t("neon.gain", n)} />
               </span>
+              {rankLine}
             </PlayerStageScreen>
           </div>
         );
@@ -287,9 +304,18 @@ export function PlayerCountController({ room, player }: PlayerGameProps) {
               setTyped({ key: roundKey, text: pressCountKey(text, key) });
             }}
           />
-          <button type="button" data-testid="count-send" disabled={!ready} onClick={send} className="btn-primary min-h-16 w-full px-6 py-3 text-2xl">
+          <motion.button
+            type="button"
+            data-testid="count-send"
+            disabled={!ready}
+            onClick={send}
+            // CSS'in kendi dönüşüm geçişi yayın üstüne binmesin.
+            className="btn-primary min-h-16 w-full px-6 py-3 text-2xl !transition-none"
+            whileTap={ready ? { scale: 0.96 } : undefined}
+            transition={SPRING.stiff}
+          >
             {ready ? t("count.send") : t("count.sendHint")}
-          </button>
+          </motion.button>
         </div>
       );
     } else if (localPhase === "over") {

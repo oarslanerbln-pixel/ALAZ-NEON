@@ -121,3 +121,16 @@ doğrudan `accent`/`ink`/`surface` yaz. Hazır sınıflar: `.surface`,
 - **TV — `GameIntroCinematic`:** başlık → nasıl oynanır → 3-2-1.
 - **Süre gösterimi:** telefonda kalan süre `lib/countdown` ile hesaplanır
   (telefonun soruyu gördüğü an; TV ile saat farkından etkilenmez).
+- **Sahne hissi (`components/neon`)** — KAÇ IŞIK?, AKLINDA TUT ve FARKLI OLAN
+  ortak kullanır; yeni neon oyun da bunlardan kurulur:
+  - `NeonFinalCount`: TV'de son üç saniyede dev "3 · 2 · 1" ve tık sesi. Oyuncunun
+    o an baktığı şeyin üstüne konmaz. Telefonda karşılığı `NeonPhoneHeader`
+    `tickHaptics` (yalnız cevap gönderilmemişken).
+  - `NeonStamp`: sonucun tek kelimelik hükmü. Başarı vurgu renginde, "kimse
+    bilemedi" soluk.
+  - `NeonStandings`: `answered` cevap göndereni onaylar, `gains` tur kazancını
+    yazar; yükselenin sırası "▲2" olur.
+  - Sonuç sırası hep aynı: cevap → damga → oyuncular → puanlar tabloya. Telefon
+    sonucu TV'den önce söylemez.
+  - `NeonFinale`: basamaklar 3 · 2 · 1 sırasıyla yükselir, konfeti şampiyonun adı
+    oturunca patlar (SON DİLİM de bunu kullanır).

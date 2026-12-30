@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
+import { motion } from "framer-motion";
 
+import { AnimatedNumber } from "../../../components/AnimatedNumber";
 import { NeonBackdrop } from "../../../components/neon/NeonBackdrop";
 import { NeonPhoneHeader } from "../../../components/neon/NeonPhoneHeader";
+import { NeonRankLine } from "../../../components/neon/NeonRankLine";
 import { OddPad } from "../../../components/odd/OddPad";
 import { useLocale } from "../../../hooks/useLocale";
 import { submitAnswer } from "../../../lib/answerWrites";
@@ -10,8 +13,9 @@ import { countdownDeadline } from "../../../lib/countdown";
 import { db } from "../../../lib/firebase";
 import { gameTitle } from "../../../lib/gameCatalog";
 import { haptics } from "../../../lib/haptics";
-import { ODD_RESULT_DELAY_MS, ODD_ROUND_MS, oddCellLabel, oddLayout, oddMultiplier, oddOutcome, oddRoundKey, type OddState } from "../../../lib/odd";
-import { rankByScore } from "../../../lib/standings";
+import { SPRING } from "../../../lib/motion";
+import { ODD_ROUND_MS, oddCellLabel, oddLayout, oddMultiplier, oddOutcome, oddResultAt, oddRoundKey, type OddState } from "../../../lib/odd";
+import { rankByScore, rankClimbs } from "../../../lib/standings";
 import { PlayerStageScreen } from "../components/PlayerStageScreen";
 import type { PlayerGameProps } from "../gameControllers";
 
@@ -81,7 +85,7 @@ function OddPlayScreen({ odd, score, live, sentCell, onSend }: PlayProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 pb-4 pt-5" data-testid="odd-play" data-round={odd.round}>
-      <NeonPhoneHeader round={odd.round} rounds={odd.rounds} score={score} timer={{ key: roundKey, endsAt: deadline, totalMs: ODD_ROUND_MS }} />
+      <NeonPhoneHeader round={odd.round} rounds={odd.rounds} score={score} timer={{ key: roundKey, endsAt: deadline, totalMs: ODD_ROUND_MS }} tickHaptics={!closed} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="text-xl font-extrabold leading-tight text-ink">{t("odd.phoneTitle")}</h1>
         {oddMultiplier(odd.round, odd.rounds) > 1 && (
@@ -89,7 +93,10 @@ function OddPlayScreen({ odd, score, live, sentCell, onSend }: PlayProps) {
         )}
       </div>
 
-      <OddPad rows={rows} cols={cols} selected={marked} closed={closed} onSelect={select} />
+      {/* Izgara kenar boşluğuna taşar: en büyük düzende hücre 44 px altına inmesin. */}
+      <div className="-mx-2.5">
+        <OddPad rows={rows} cols={cols} selected={marked} closed={closed} onSelect={select} />
+      </div>
 
       <div className="mt-auto flex flex-col gap-3">
         <div className="flex h-14 items-center justify-center gap-4">
@@ -113,15 +120,17 @@ function OddPlayScreen({ odd, score, live, sentCell, onSend }: PlayProps) {
             {t("neon.noAnswer")}
           </p>
         ) : (
-          <button
+          <motion.button
             type="button"
             data-testid="odd-send"
             disabled={choice === null}
             onClick={() => choice !== null && onSend(choice)}
-            className="btn-primary min-h-16 w-full px-6 py-3 text-2xl"
+            whileTap={choice === null ? undefined : { scale: 0.96 }}
+            transition={SPRING.stiff}
+            className="btn-primary min-h-16 w-full px-6 py-3 text-2xl transition-none"
           >
             {t("odd.send")}
-          </button>
+          </motion.button>
         )}
       </div>
     </div>
@@ -162,6 +171,7 @@ export function PlayerOddController({ room, player }: PlayerGameProps) {
   const reveal = status === "odd_reveal" ? (odd?.reveal ?? null) : null;
   const outcome = reveal ? oddOutcome(reveal, player.id) : null;
   const found = outcome?.kind === "found";
+  const finderCount = reveal?.finders.length ?? 0;
   const [shownKey, setShownKey] = useState("");
   useEffect(() => {
     if (!reveal) return;
@@ -169,11 +179,11 @@ export function PlayerOddController({ room, player }: PlayerGameProps) {
       setShownKey(roundKey);
       if (found) haptics.success();
       else haptics.impact();
-    }, ODD_RESULT_DELAY_MS);
+    }, oddResultAt(finderCount));
     return () => clearTimeout(timer);
     // `reveal` her oda güncellemesinde yeni nesne; tur anahtarı yeterli.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roundKey, reveal !== null, found]);
+  }, [roundKey, reveal !== null, found, finderCount]);
 
   // Bitiş: ilk üçün adı için oyuncu listesi bir kez okunur (dinleyici yok).
   const finishedGame = status === "odd_finished" && odd ? odd.game_id : 0;
@@ -242,19 +252,39 @@ export function PlayerOddController({ room, player }: PlayerGameProps) {
     const answer = reveal ? oddCellLabel(reveal.cell, cols) : "";
     // Puan da sonuçla birlikte görünür: önce TV açıklar.
     const gain = outcome?.kind === "found" ? outcome.gain : 0;
+    // Oyuncu listesi telefonda yok: puanı olanlar ve ben. Puansızlar sırayı değiştirmez.
+    const ranked = rankByScore(odd.scores, [...new Set([...Object.keys(odd.scores), player.id])]);
+    const rankLine = (
+      <NeonRankLine
+        rank={ranked.find((s) => s.id === player.id)?.rank ?? ranked.length}
+        climb={rankClimbs(ranked, reveal?.gains ?? {})[player.id] ?? 0}
+        anyPoints={ranked.some((s) => s.score > 0)}
+      />
+    );
     let stage;
     if (!shown || !outcome) {
       stage = <PlayerStageScreen icon="📺" title={t("neon.lookAtTv")} hint={null} />;
     } else if (outcome.kind === "found") {
       stage = (
         <PlayerStageScreen icon="🎯" title={t("odd.found", outcome.place)} waiting>
-          <p className="text-4xl font-extrabold tabular-nums text-accent">{t("neon.gain", outcome.gain)}</p>
+          <p className="text-4xl font-extrabold text-accent">
+            <AnimatedNumber value={outcome.gain} from={0} duration={0.6} format={(n) => t("neon.gain", n)} />
+          </p>
+          {rankLine}
         </PlayerStageScreen>
       );
     } else if (outcome.kind === "wrong") {
-      stage = <PlayerStageScreen icon="❌" tone="red" title={t("odd.wrong")} body={t("odd.answer", answer)} waiting />;
+      stage = (
+        <PlayerStageScreen icon="❌" tone="red" title={t("odd.wrong")} body={t("odd.answer", answer)} waiting>
+          {rankLine}
+        </PlayerStageScreen>
+      );
     } else {
-      stage = <PlayerStageScreen icon="⏳" title={t("neon.noAnswer")} body={t("odd.answer", answer)} waiting />;
+      stage = (
+        <PlayerStageScreen icon="⏳" title={t("neon.noAnswer")} body={t("odd.answer", answer)} waiting>
+          {rankLine}
+        </PlayerStageScreen>
+      );
     }
     screen = (
       <div

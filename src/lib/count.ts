@@ -206,8 +206,10 @@ export const COUNT_REVEAL_LEAD_MS = 500;
 export const COUNT_COUNTUP_MS = 2_500;
 /** Sayının yerine oturduğu an (açılışın başından). Tablo ve tahminler bundan sonra görünür. */
 export const COUNT_LAND_MS = COUNT_REVEAL_LEAD_MS + COUNT_COUNTUP_MS;
-/** Telefon sonucu TV'nin sayımı bitmeden söylemez. */
-export const COUNT_RESULT_DELAY_MS = COUNT_LAND_MS + 300;
+/** Puanların tabloya indiği an: önce sayı, sonra mühür, sonra tahminler, en son puan. */
+export const COUNT_POINTS_MS = COUNT_LAND_MS + 1_800;
+/** Telefon sonucu TV'deki açılış bitmeden söylemez. */
+export const COUNT_RESULT_DELAY_MS = COUNT_POINTS_MS + 200;
 /** Telefon süreyi biraz erken kapatır: son anda giden tahmin TV'ye yetişsin. */
 export const COUNT_PHONE_EARLY_MS = 500;
 /** TV'de tahmin kartlarına ayrılan göz sayısı; sığmayanlar son gözde "+N" olur. */

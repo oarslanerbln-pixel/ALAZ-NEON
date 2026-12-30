@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { collection, getDocs, query, where } from "firebase/firestore";
 
+import { AnimatedNumber } from "../../../components/AnimatedNumber";
 import { MemoryPadGrid, MemorySlots } from "../../../components/memory/MemoryPadGrid";
 import { MEMORY_SIGNS } from "../../../components/memory/memoryArt";
 import { SignShape } from "../../../components/memory/SignShape";
 import { NeonBackdrop } from "../../../components/neon/NeonBackdrop";
 import { NeonPhoneHeader } from "../../../components/neon/NeonPhoneHeader";
+import { NeonRankLine } from "../../../components/neon/NeonRankLine";
 import { useLocale } from "../../../hooks/useLocale";
 import { submitAnswer } from "../../../lib/answerWrites";
 import { db } from "../../../lib/firebase";
@@ -22,8 +24,8 @@ import {
   memoryScoresBefore,
   type MemoryState,
 } from "../../../lib/memory";
-import { SPRING } from "../../../lib/motion";
-import { rankByScore } from "../../../lib/standings";
+import { SPRING, STAGGER } from "../../../lib/motion";
+import { rankByScore, rankClimbs } from "../../../lib/standings";
 import { PlayerStageScreen } from "../components/PlayerStageScreen";
 import type { PlayerGameProps } from "../gameControllers";
 
@@ -129,6 +131,8 @@ function MemoryRound({ memory, live, locked, score, onSend }: RoundProps) {
       rounds={memory.rounds}
       score={score}
       timer={timed ? { key: memoryRoundKey(memory), endsAt: clock.inputEndsAt, totalMs: inputMs(length) } : null}
+      // Süre yalnız giriş ekranında verilir: gönderen telefon titremez.
+      tickHaptics={timed}
     />
   );
 
@@ -180,9 +184,9 @@ function MemoryResult({ memory, playerId }: { memory: MemoryState; playerId: str
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    if (correct === null) return;
     const timer = setTimeout(() => {
       setShown(true);
+      if (correct === null) return;
       if (gain > 0) haptics.success();
       else haptics.impact();
     }, MEMORY_RESULT_DELAY_MS);
@@ -193,11 +197,27 @@ function MemoryResult({ memory, playerId }: { memory: MemoryState; playerId: str
   const score = (shown || correct === null ? memory.scores : memoryScoresBefore(memory))[playerId] ?? 0;
   const header = <NeonPhoneHeader round={memory.round} rounds={memory.rounds} score={score} timer={null} />;
 
+  // Sıra da TV'den önce söylenmez. Tabloda adı olmayan herkes sıfır puanda: sırayı değiştirmez.
+  const standings = rankByScore(memory.scores, [...new Set([...Object.keys(memory.scores), playerId])]);
+  const rankLine = (
+    <div className="flex min-h-12 items-start justify-center">
+      {shown && (
+        <NeonRankLine
+          rank={standings.find((s) => s.id === playerId)?.rank ?? standings.length}
+          climb={rankClimbs(standings, reveal?.gains ?? {})[playerId] ?? 0}
+          anyPoints={(standings[0]?.score ?? 0) > 0}
+        />
+      )}
+    </div>
+  );
+
   if (correct === null) {
     return (
       <div className="flex flex-1 flex-col px-4 pt-4" data-testid="memory-result" data-result="none">
         {header}
-        <PlayerStageScreen icon="⌛" title={t("neon.noAnswer")} waiting />
+        <PlayerStageScreen icon="⌛" title={t("neon.noAnswer")} waiting>
+          {rankLine}
+        </PlayerStageScreen>
       </div>
     );
   }
@@ -223,7 +243,7 @@ function MemoryResult({ memory, playerId }: { memory: MemoryState; playerId: str
           perfect ? (
             <motion.div className="grid grid-cols-2 gap-3" initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={SPRING.bouncy} aria-hidden="true">
               {MEMORY_SIGNS.map((sign) => (
-                <SignShape key={sign.pad} pad={sign.pad} mode="lit" className="h-16 w-16" />
+                <SignShape key={sign.pad} pad={sign.pad} mode="lit" className="h-14 w-14" />
               ))}
             </motion.div>
           ) : undefined
@@ -235,10 +255,27 @@ function MemoryResult({ memory, playerId }: { memory: MemoryState; playerId: str
       >
         <span className="flex items-center gap-1.5" aria-hidden="true">
           {Array.from({ length }, (_, index) => (
-            <span key={index} className={`h-4 w-4 rounded-full border-2 ${index < correct ? "border-accent bg-accent" : "border-line bg-surface-2"}`} />
+            <span key={index} className="relative h-4 w-4 rounded-full border-2 border-line bg-surface-2">
+              {index < correct && (
+                <motion.span
+                  className="absolute -inset-0.5 rounded-full bg-accent"
+                  initial={{ opacity: 0, scale: 0 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ ...SPRING.snappy, delay: 0.1 + index * STAGGER.tight }}
+                />
+              )}
+            </span>
           ))}
         </span>
-        <span className={`text-3xl font-extrabold tabular-nums ${gain > 0 ? "text-accent" : "text-ink-2"}`}>{t("neon.gain", gain)}</span>
+        <AnimatedNumber
+          value={gain}
+          from={0}
+          delay={0.2}
+          duration={0.6}
+          format={(n) => t("neon.gain", n)}
+          className={`text-3xl font-extrabold ${gain > 0 ? "text-accent" : "text-ink-2"}`}
+        />
+        {rankLine}
       </PlayerStageScreen>
     </div>
   );

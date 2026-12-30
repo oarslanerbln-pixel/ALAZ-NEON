@@ -161,6 +161,8 @@ test("FARKLI OLAN: ilk bulan daha çok alır, yanlış hücre puansız; gizli od
     // Kilitlenen dokunuş değişmez.
     await expect(p1.page.getByTestId(`odd-pad-${wrongCell(s1, 12)}`)).toBeDisabled();
     await answeredOnTv(tv, 1);
+    await expect(tv.page.getByTestId(`odd-standing-${id(p1)}`)).toHaveAttribute("data-answered", "true");
+    await expect(tv.page.getByTestId(`odd-standing-${id(p2)}`)).toHaveAttribute("data-answered", "false");
 
     // İkinci telefon aynı hücreyi sonra bulur; üçüncü yanlış hücreye dokunur.
     await pick(p2, s1.cell);
@@ -183,15 +185,16 @@ test("FARKLI OLAN: ilk bulan daha çok alır, yanlış hücre puansız; gizli od
     await expect(stage).toHaveAttribute("data-phase", "reveal");
     await expect(tv.page.getByTestId("odd-answer")).toHaveText(oddCellLabel(s1.cell, 4));
     await expect(tv.page.getByTestId("odd-marker")).toHaveAttribute("data-cell", String(s1.cell));
+    await expect(tv.page.getByTestId("neon-stamp")).toHaveText("GEFUNDEN!");
     await expect(tv.page.getByTestId(`odd-finder-${id(p1)}`)).toHaveAttribute("data-place", "1");
-    await expect(tv.page.getByTestId(`odd-finder-${id(p1)}`)).toContainText(`+${FIRST} Punkte`);
+    await expect(tv.page.getByTestId(`odd-finder-${id(p1)}`)).toContainText(`+${FIRST}`);
     await expect(tv.page.getByTestId(`odd-finder-${id(p2)}`)).toHaveAttribute("data-place", "2");
-    await expect(tv.page.getByTestId(`odd-finder-${id(p2)}`)).toContainText(`+${SECOND} Punkte`);
+    await expect(tv.page.getByTestId(`odd-finder-${id(p2)}`)).toContainText(`+${SECOND}`);
     await expect(tv.page.getByTestId("odd-wrong-count")).toHaveText("1 falsches Feld getippt");
     await expect(tv.page.getByTestId(`odd-standing-${id(p1)}`)).toHaveAttribute("data-score", String(FIRST));
     await expect(tv.page.getByTestId(`odd-standing-${id(p2)}`)).toHaveAttribute("data-score", String(SECOND));
     await expect(tv.page.getByTestId(`odd-standing-${id(p3)}`)).toHaveAttribute("data-score", "0");
-    await settle(tv.page);
+    await settle(tv.page, 1000);
     await shot(tv.page, "tv-acilis");
     // Telefonlar: kaçıncı buldu ve ne aldı; yanlışa doğru hücre.
     await expect(p1.page.getByTestId("odd-result")).toHaveAttribute("data-result", "found");
@@ -203,6 +206,10 @@ test("FARKLI OLAN: ilk bulan daha çok alır, yanlış hücre puansız; gizli od
     await expect(p2.page.getByText(`+${SECOND} Punkte`, { exact: true })).toBeVisible();
     await expect(p3.page.getByTestId("odd-result")).toHaveAttribute("data-result", "wrong");
     await expect(p3.page.getByText(`Richtig war: ${oddCellLabel(s1.cell, 4)}`)).toBeVisible();
+    await expect(p1.page.getByTestId("neon-rank-line")).toHaveAttribute("data-rank", "1");
+    await expect(p2.page.getByTestId("neon-rank-line")).toHaveAttribute("data-rank", "2");
+    await expect(p3.page.getByTestId("neon-rank-line")).toHaveAttribute("data-rank", "3");
+    await settle(p1.page, 600);
     await shot(p1.page, "telefon-sonuc");
     await shot(p3.page, "telefon-yanlis");
 
@@ -225,7 +232,14 @@ test("FARKLI OLAN: ilk bulan daha çok alır, yanlış hücre puansız; gizli od
     expect((await roomOf(tv.roomId))?.status).toBe("odd_play");
     expect(await secretOf(tv, second)).toEqual(s2);
     // Beklemeyi kısalt: süre birazdan doluyor. Dokunmayan olsa da tur kapanır.
-    await adminUpdate(`rooms/${tv.roomId}`, { odd: { ...(await oddOf(tv.roomId)), ends_at: Date.now() + 1500 } });
+    await adminUpdate(`rooms/${tv.roomId}`, { odd: { ...(await oddOf(tv.roomId)), ends_at: Date.now() + 5000 } });
+    // Son üç saniye: geri sayım yan panodadır, ızgaranın üstüne binmez.
+    const count = tv.page.getByTestId("neon-final-count").first();
+    await expect(count).toBeVisible({ timeout: 10_000 });
+    const [countBox, gridBox] = [await count.boundingBox(), await tv.page.getByTestId("odd-grid").boundingBox()];
+    expect(countBox!.x).toBeGreaterThanOrEqual(gridBox!.x + gridBox!.width);
+    await settle(tv.page, 150);
+    await shot(tv.page, "tv-son-saniye");
     const afterSecond = await waitForStatus(tv, "odd_reveal", 1);
     expect(afterSecond.reveal?.finders).toEqual([]);
     expect(afterSecond.reveal?.gains).toEqual({});
@@ -234,7 +248,8 @@ test("FARKLI OLAN: ilk bulan daha çok alır, yanlış hücre puansız; gizli od
     await expect(tv.page.getByTestId("odd-nobody")).toHaveText("Niemand hat sie gefunden!");
     await expect(tv.page.getByTestId("odd-answer")).toHaveText(oddCellLabel(s2.cell, 5));
     await expect(tv.page.getByTestId("odd-wrong-count")).toHaveText("2 falsche Felder getippt");
-    await settle(tv.page);
+    await expect(tv.page.getByTestId("neon-stamp")).toHaveText("ÜBERSEHEN");
+    await settle(tv.page, 1000);
     await shot(tv.page, "tv-acilis-kimse");
     await expect(p3.page.getByTestId("odd-result")).toHaveAttribute("data-result", "none");
     await expect(p3.page.getByText("Diese Runde ohne Antwort")).toBeVisible();
@@ -251,6 +266,14 @@ test("FARKLI OLAN: ilk bulan daha çok alır, yanlış hücre puansız; gizli od
     // En büyük ızgara (5×7) 360×640 telefona kaydırmasız sığar.
     await expect(p1.page.getByTestId("odd-pad")).toHaveAttribute("data-cols", "7", { timeout: 20_000 });
     expect(await p1.page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+    // Ölçüm: en büyük ızgarada bile dokunma hedefi en az 44 px, ızgara ekranın içinde.
+    const cellBox = await p1.page.getByTestId("odd-pad-0").boundingBox();
+    const lastBox = await p1.page.getByTestId("odd-pad-34").boundingBox();
+    console.log(`[farkli-olan] 360 px, 5×7 hücre: ${cellBox!.width.toFixed(1)}×${cellBox!.height.toFixed(1)}`);
+    expect(Math.min(cellBox!.width, cellBox!.height)).toBeGreaterThanOrEqual(44);
+    expect(lastBox!.x + lastBox!.width).toBeLessThanOrEqual(360);
+    // Şekiller giriş hareketini bitirsin.
+    await settle(tv.page, 700);
     await shot(tv.page, "tv-son-tur");
     await noteFps(tv.page, "5×7 ızgara, süre çubuğu akarken");
     await p1.page.getByTestId(`odd-pad-${s3.cell}`).click();
@@ -268,6 +291,17 @@ test("FARKLI OLAN: ilk bulan daha çok alır, yanlış hücre puansız; gizli od
 
     // Bitiş.
     await expect.poll(async () => (await roomOf(tv.roomId))?.status, { timeout: 40_000 }).toBe("odd_finished");
+    // Konfeti, şampiyonun adı oturunca gerçekten çizilir (tuvalde dolu piksel).
+    const confettiPixels = () =>
+      tv.page.getByTestId("odd-finished").locator("canvas.fixed").evaluate((node) => {
+        const canvas = node as HTMLCanvasElement;
+        const data = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+        let filled = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) filled += 1;
+        return filled;
+      });
+    await expect.poll(confettiPixels, { timeout: 8_000, intervals: [150] }).toBeGreaterThan(2_000);
+    await shot(tv.page, "tv-bitis-konfeti");
     const final = await oddOf(tv.roomId);
     const total = { p1: FIRST + SECOND * ODD_FINAL_MULTIPLIER, p2: SECOND, p3: FIRST * ODD_FINAL_MULTIPLIER };
     expect(final.scores).toEqual({ [id(p1)]: total.p1, [id(p2)]: total.p2, [id(p3)]: total.p3 });

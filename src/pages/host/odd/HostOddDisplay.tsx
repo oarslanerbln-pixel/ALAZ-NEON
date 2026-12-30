@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { ConfettiCanvas } from "../../../components/ConfettiCanvas";
 import { NeonBackdrop } from "../../../components/neon/NeonBackdrop";
 import { NeonFinale } from "../../../components/neon/NeonFinale";
 import { NeonRoundBar } from "../../../components/neon/NeonRoundBar";
@@ -11,7 +10,7 @@ import { NEON, NEON_TONES } from "../../../components/neon/neonArt";
 import { OddLitGlyph } from "../../../components/odd/OddGlyph";
 import { OddGrid } from "../../../components/odd/OddGrid";
 import { OddSidePanel } from "../../../components/odd/OddSidePanel";
-import { ODD_GRID } from "../../../components/odd/oddShapes";
+import { ODD_GRID, ODD_PANEL_WIDTH } from "../../../components/odd/oddShapes";
 import { TVScaleFrame } from "../../../components/TVScaleFrame";
 import { useHostSpeech } from "../../../hooks/useHostSpeech";
 import { useLocale } from "../../../hooks/useLocale";
@@ -26,13 +25,17 @@ import {
   ODD_LINES,
   ODD_REVEAL_MS,
   ODD_ROUND_MS,
+  ODD_STAMP_AT_MS,
   applyOddRound,
   newOddState,
+  oddCellLabel,
   oddCloseAt,
   oddLayout,
   oddMultiplier,
   oddPicks,
+  oddPointsLandAt,
   oddRoundKey,
+  oddScoresBefore,
   oddVoiceUrl,
   openOddRound,
   pickOdd,
@@ -63,6 +66,8 @@ interface HeldSecret {
   key: string;
   value: OddSecret;
 }
+
+const NO_GAINS: Readonly<Record<string, number>> = {};
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -239,16 +244,26 @@ export function HostOddDisplay({ room, players, updateRoomStatus, updatePlayerSc
     SoundManager.getInstance().playSFX(sounds.LIGHTS_ON, 0.7);
   }, [gridLit, roundKey]);
 
-  // Açılış: ötekiler söner; bulan varsa kısa bir başarı sesi.
+  // Açılış: ötekiler söner; hükmün sesi damgayla birlikte gelir.
   const reveal = status === "odd_reveal" ? (odd?.reveal ?? null) : null;
-  const anyFinder = (reveal?.finders.length ?? 0) > 0;
+  const finderCount = reveal?.finders.length ?? 0;
+  const anyFinder = finderCount > 0;
   useEffect(() => {
     if (status !== "odd_reveal" || !roundKey) return;
     const audio = SoundManager.getInstance();
     audio.playSFX(sounds.LIGHTS_OFF, 0.6);
-    const timer = setTimeout(() => audio.playSFX(anyFinder ? sounds.SUCCESS : sounds.FAILURE, 0.5), 350);
+    const timer = setTimeout(() => audio.playSFX(anyFinder ? sounds.SUCCESS : sounds.FAILURE, 0.5), ODD_STAMP_AT_MS);
     return () => clearTimeout(timer);
   }, [status, roundKey, anyFinder]);
+
+  // Puanlar tabloya bulanlar listelendikten sonra iner.
+  const [landedKey, setLandedKey] = useState("");
+  useEffect(() => {
+    if (status !== "odd_reveal" || !roundKey) return;
+    const timer = setTimeout(() => setLandedKey(roundKey), oddPointsLandAt(finderCount));
+    return () => clearTimeout(timer);
+  }, [status, roundKey, finderCount]);
+  const landed = reveal !== null && landedKey === roundKey;
 
   const backToLobby = () => updateRoomStatus("night_lobby", { active_game: "none" });
 
@@ -284,12 +299,14 @@ export function HostOddDisplay({ room, players, updateRoomStatus, updatePlayerSc
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.nickname])), [players]);
   const nameOf = useCallback((id: string) => names.get(id) ?? "?", [names]);
   const playerIds = useMemo(() => players.map((p) => p.id), [players]);
-  const standings = useMemo(() => rankByScore(odd?.scores ?? {}, playerIds), [odd?.scores, playerIds]);
-  const gained = useMemo(() => new Set(reveal ? Object.keys(reveal.gains) : []), [reveal]);
-  const answeredCount = useMemo(() => {
-    const ids = reveal ? new Set(Object.keys(reveal.picks)) : new Set(picks.map((p) => p.id));
-    return playerIds.filter((id) => ids.has(id)).length;
-  }, [reveal, picks, playerIds]);
+  const standings = useMemo(
+    () => rankByScore(!odd ? {} : reveal && !landed ? oddScoresBefore(odd) : odd.scores, playerIds),
+    [odd, reveal, landed, playerIds],
+  );
+  const gains = landed && reveal ? reveal.gains : NO_GAINS;
+  const gained = useMemo(() => new Set(Object.keys(gains)), [gains]);
+  const answered = useMemo(() => new Set(reveal ? Object.keys(reveal.picks) : picks.map((p) => p.id)), [reveal, picks]);
+  const answeredCount = playerIds.filter((id) => answered.has(id)).length;
 
   // Açılışta şekiller oda belgesindeki sonuçtan çizilir (TV yenilense de aynı).
   const shownSecret = useMemo(
@@ -316,7 +333,8 @@ export function HostOddDisplay({ room, players, updateRoomStatus, updatePlayerSc
   };
 
   let prompt = t("odd.prompt");
-  if (reveal) prompt = anyFinder ? t("odd.foundCount", reveal.finders.length) : t("odd.nobodyFound");
+  if (reveal && !landed) prompt = t("odd.answer", oddCellLabel(reveal.cell, layout.cols));
+  else if (reveal) prompt = anyFinder ? t("odd.foundCount", reveal.finders.length) : t("odd.nobodyFound");
 
   return (
     <TVScaleFrame>
@@ -373,18 +391,25 @@ export function HostOddDisplay({ room, players, updateRoomStatus, updatePlayerSc
                     double={finalRound}
                     counter={t("neon.answered", answeredCount, playerIds.length)}
                     prompt={prompt}
-                    promptKey={`${roundKey}-${status}`}
+                    promptKey={`${roundKey}-${status}-${landed}`}
                     timer={status === "odd_play" ? { key: roundKey, endsAt, totalMs: ODD_ROUND_MS } : null}
                     testId="odd"
                   />
-                  <NeonStandings standings={standings} nameOf={nameOf} gained={gained} testId="odd" />
+                  <NeonStandings standings={standings} nameOf={nameOf} gained={gained} answered={answered} gains={gains} testId="odd" />
 
                   <div className="absolute bottom-0 left-0 top-[184px] w-[1300px]">
                     <div className="absolute bottom-0 left-0 top-0 flex items-center justify-center" style={{ width: ODD_GRID.maxWidth }}>
-                      <OddGrid key={roundKey} layout={layout} secret={shownSecret} tone={tone} revealed={reveal !== null} />
+                      <OddGrid
+                        key={roundKey}
+                        layout={layout}
+                        secret={shownSecret}
+                        tone={tone}
+                        revealed={reveal !== null}
+                        verdict={reveal ? { text: t(anyFinder ? "odd.stampFound" : "odd.stampNobody"), tone: anyFinder ? "accent" : "muted" } : null}
+                      />
                     </div>
-                    <div className="absolute bottom-0 right-0 top-0 flex w-[460px] flex-col justify-center">
-                      <OddSidePanel reveal={reveal} cols={layout.cols} multiplier={multiplier} tone={tone} nameOf={nameOf} />
+                    <div className="absolute bottom-0 right-0 top-0" style={{ width: ODD_PANEL_WIDTH }}>
+                      <OddSidePanel reveal={reveal} endsAt={status === "odd_play" ? endsAt : null} cols={layout.cols} multiplier={multiplier} tone={tone} nameOf={nameOf} />
                     </div>
                   </div>
                 </motion.div>
@@ -392,7 +417,6 @@ export function HostOddDisplay({ room, players, updateRoomStatus, updatePlayerSc
 
               {finished && (
                 <motion.div key="finished" className="h-full w-full" data-testid="odd-finished" {...fade}>
-                  {(standings[0]?.score ?? 0) > 0 && <ConfettiCanvas trigger autoCannon className="pointer-events-none" />}
                   <NeonFinale
                     standings={standings}
                     nameOf={nameOf}

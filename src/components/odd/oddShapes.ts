@@ -70,7 +70,7 @@ export const ODD_SHAPES: Record<OddKind, OddShapeArt> = { ring: ring(), arrow: a
 export const ODD_STROKE = 8.5;
 export const ODD_CORE_STROKE = 2.6;
 /** Şeklin hücre içindeki payı. */
-export const ODD_GLYPH_SHARE = 0.76;
+export const ODD_GLYPH_SHARE = 0.9;
 
 /**
  * Şeklin parıltısını tuvale basar: merkezi (cx, cy), kenarı `size` olan kutuda,
@@ -95,14 +95,10 @@ export function drawOddGlow(
 }
 
 /** TV ızgarasının ölçüleri (1920×1080 tuvalde piksel). */
-export const ODD_GRID = { maxWidth: 810, maxHeight: 696, labelWidth: 52, labelHeight: 48, maxPitch: 172 } as const;
+export const ODD_GRID = { maxWidth: 936, maxHeight: 696, labelWidth: 56, labelHeight: 56 } as const;
+/** Izgaranın sağındaki panonun genişliği; ikisi birlikte tur şeridi kadar (1300) yer tutar. */
+export const ODD_PANEL_WIDTH = 340;
 
 /** Hücre aralığı: ızgara sahneye sığacak en büyük kare. */
 export const oddGridPitch = (rows: number, cols: number): number =>
-  Math.floor(
-    Math.min(
-      (ODD_GRID.maxWidth - ODD_GRID.labelWidth) / cols,
-      (ODD_GRID.maxHeight - ODD_GRID.labelHeight) / rows,
-      ODD_GRID.maxPitch,
-    ),
-  );
+  Math.floor(Math.min((ODD_GRID.maxWidth - ODD_GRID.labelWidth) / cols, (ODD_GRID.maxHeight - ODD_GRID.labelHeight) / rows));

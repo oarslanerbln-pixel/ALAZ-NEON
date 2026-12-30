@@ -188,6 +188,14 @@ test("AKLINDA TUT: hatasız, ikinci ışıkta hata ve yarım dizi; dizi odaya s�
     expect(sentBy(p1)).toEqual([{ type: "memory_seq", seq: seq1.join("") }]);
     expect(sentBy(p2)).toEqual([{ type: "memory_seq", seq: miss1.join("") }]);
 
+    // Cevaplayanlar puan tablosunda onaylanır; son üç saniye TV'de ve telefonda sayılır.
+    await expect(tv.page.getByTestId(`memory-standing-${id(p1)}`)).toHaveAttribute("data-answered", "true");
+    await expect(tv.page.getByTestId(`memory-standing-${id(p3)}`)).toHaveAttribute("data-answered", "false");
+    await expect(tv.page.getByTestId("neon-final-count").first()).toBeVisible();
+    await expect(p3.page.getByTestId("neon-phone-final").first()).toBeVisible();
+    if (process.env.E2E_SHOTS) await tv.page.waitForTimeout(400);
+    await shot(tv.page, "tv-son-saniye");
+
     // Süre dolar: yarım dizi gider, tur kapanır. Puanlar `resolveMemory` ile aynı.
     const revealed = await waitForStatus(tv, "memory_reveal", 0);
     const expected1 = resolveMemory(seq1, { [id(p1)]: seq1, [id(p2)]: miss1, [id(p3)]: seq1.slice(0, 2) });
@@ -197,6 +205,7 @@ test("AKLINDA TUT: hatasız, ikinci ışıkta hata ve yarım dizi; dizi odaya s�
 
     // Telefon TV'den önce söylemez: önce doğru dizi, sonra satırlar.
     await expect(tv.page.getByTestId("memory-answer")).toHaveAttribute("data-sequence", seq1.join(""));
+    await expect(tv.page.getByTestId("neon-stamp")).toHaveText("FEHLERFREI!");
     await expect(p1.page.getByTestId("memory-result")).toHaveCount(0);
     await expect(p1.page.getByTestId("neon-my-score")).toHaveAttribute("data-score", "0");
     await expect(tv.page.getByTestId(`memory-row-${id(p1)}`)).toHaveAttribute("data-gain", "80");
@@ -213,10 +222,13 @@ test("AKLINDA TUT: hatasız, ikinci ışıkta hata ve yarım dizi; dizi odaya s�
     await shot(tv.page, "tv-acilis");
     await expect(p1.page.getByTestId("memory-result")).toHaveAttribute("data-result", "perfect");
     await expect(p1.page.getByText("+80 Punkte")).toBeVisible();
+    await expect(p1.page.getByTestId("neon-rank-line")).toHaveAttribute("data-rank", "1");
+    if (process.env.E2E_SHOTS) await p1.page.waitForTimeout(900);
     await expect(p1.page.getByTestId("neon-my-score")).toHaveAttribute("data-score", "80");
     await shot(p1.page, "telefon-sonuc");
     await expect(p2.page.getByTestId("memory-result")).toHaveAttribute("data-correct", "1");
     await expect(p2.page.getByText("1 von 3 richtig")).toBeVisible();
+    await expect(p2.page.getByTestId("neon-rank-line")).toHaveAttribute("data-rank", "3");
     await shot(p2.page, "telefon-hata");
     await expect(p3.page.getByTestId("memory-result")).toHaveAttribute("data-gain", "20");
 
@@ -276,6 +288,10 @@ test("AKLINDA TUT: hatasız, ikinci ışıkta hata ve yarım dizi; dizi odaya s�
     await shot(p3.page, "telefon-giris-uzun");
     await tap(p3, half3.slice(7), 8, 7);
     await locked(p3);
+    // Açılışın ilk anı: dizi yanmış, hüküm inmiş, satırlar henüz yok.
+    await expect(tv.page.getByTestId("memory-answer")).toBeVisible({ timeout: 20_000 });
+    if (process.env.E2E_SHOTS) await expect(tv.page.getByTestId("neon-stamp")).toHaveCSS("opacity", "1", { timeout: 5_000 });
+    await shot(tv.page, "tv-acilis-damga");
     await expect(tv.page.getByTestId(`memory-row-${id(p1)}`)).toHaveAttribute("data-gain", "260", { timeout: 20_000 });
     if (process.env.E2E_SHOTS) await tv.page.waitForTimeout(700);
     await shot(tv.page, "tv-acilis-son-tur");

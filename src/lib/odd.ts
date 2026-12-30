@@ -158,8 +158,24 @@ export function applyOddRound(
 
 /** Süre dolduktan sonra yoldaki dokunuşlar için tanınan pay. */
 export const ODD_CLOSE_GRACE_MS = 600;
-/** Telefon sonucu TV'den önce söylemesin diye açılışı bu kadar bekler. */
-export const ODD_RESULT_DELAY_MS = 1_000;
+
+/**
+ * TV'de açılışın sırası (ms, açılış anından): önce halka ve sönen ötekiler,
+ * sonra hüküm damgası, sonra bulanlar tek tek, en son puanlar tabloya iner.
+ */
+export const ODD_STAMP_AT_MS = 500;
+export const ODD_FINDERS_AT_MS = 900;
+export const ODD_FINDER_STEP_MS = 120;
+/** Panoda adıyla görünen bulan sayısı; fazlası "+N" olur. */
+export const ODD_VISIBLE_FINDERS = 6;
+export const oddPointsLandAt = (finders: number): number =>
+  ODD_FINDERS_AT_MS + Math.min(finders, ODD_VISIBLE_FINDERS) * ODD_FINDER_STEP_MS + 200;
+/** Telefon sonucu TV'den önce söylemez: puanlar tabloya indikten hemen sonra gösterir. */
+export const oddResultAt = (finders: number): number => oddPointsLandAt(finders) + 200;
+
+/** Açılıştan önceki puanlar: tablo, bulanlar listelenene kadar eski hâlini gösterir. */
+export const oddScoresBefore = (state: Pick<OddState, "scores" | "reveal">): Record<string, number> =>
+  Object.fromEntries(Object.entries(state.scores).map(([id, score]) => [id, score - (state.reveal?.gains[id] ?? 0)]));
 
 /** Turun kapanacağı an: herkes dokunduysa en erken `ODD_MIN_MS`, yoksa süre + pay. */
 export const oddCloseAt = (endsAt: number, everyone: boolean): number =>

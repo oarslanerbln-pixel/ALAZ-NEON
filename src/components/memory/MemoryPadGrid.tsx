@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 
 import { useLocale } from "../../hooks/useLocale";
+import { SPRING } from "../../lib/motion";
 import { neonSurface } from "../neon/neonArt";
 import { MEMORY_SIGNS, type MemoryPad } from "./memoryArt";
 import { SignShape } from "./SignShape";
@@ -32,7 +34,7 @@ export function MemoryPadGrid({ disabled, onTap }: Props) {
       {MEMORY_SIGNS.map((sign) => {
         const on = flash?.pad === sign.pad;
         return (
-          <button
+          <motion.button
             key={sign.pad}
             type="button"
             data-testid={`memory-pad-${sign.pad}`}
@@ -42,11 +44,13 @@ export function MemoryPadGrid({ disabled, onTap }: Props) {
               setFlash((prev) => ({ pad: sign.pad, n: (prev?.n ?? 0) + 1 }));
               onTap(sign.pad);
             }}
-            className="flex min-h-24 touch-manipulation select-none items-center justify-center rounded-3xl border-2 transition-transform duration-100 active:scale-95 disabled:opacity-40"
+            className="flex min-h-24 touch-manipulation select-none items-center justify-center rounded-3xl border-2 disabled:opacity-40"
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING.stiff}
             style={neonSurface(sign.color, on)}
           >
             <SignShape pad={sign.pad} mode={on ? "solid" : "lit"} className="h-3/5 max-h-32 w-3/5" />
-          </button>
+          </motion.button>
         );
       })}
     </div>
@@ -67,7 +71,11 @@ export function MemorySlots({ length, entered }: { length: number; entered: read
               pad !== undefined ? "border-line bg-surface-2" : next ? "border-accent bg-surface" : "border-line bg-surface"
             }`}
           >
-            {pad !== undefined && <SignShape pad={pad} mode="lit" className="h-3/4 w-3/4" />}
+            {pad !== undefined && (
+              <motion.span className="flex h-3/4 w-3/4" initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING.bouncy}>
+                <SignShape pad={pad} mode="lit" className="h-full w-full" />
+              </motion.span>
+            )}
           </li>
         );
       })}

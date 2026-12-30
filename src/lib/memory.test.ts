@@ -15,6 +15,7 @@ import {
   memoryAnswers,
   memoryPhoneClock,
   memoryRevealRows,
+  memoryVerdict,
   memoryRoundKey,
   memoryScoresBefore,
   nextPadEdge,
@@ -196,5 +197,13 @@ describe("ekran yardımcıları", () => {
     expect(anyPerfect(state.reveal!)).toBe(true);
     expect(anyPerfect(resolveMemory([1, 2, 3], { a: [1, 2] }))).toBe(false);
     expect(anyPerfect(resolveMemory([1, 2, 3], {}))).toBe(false);
+  });
+
+  it("açılışın hükmü: hatasız, en iyi yarım dizi ya da hiç doğru yok", () => {
+    const verdict = (answers: Record<string, number[]>) => memoryVerdict(memoryRevealRows(resolveMemory([1, 2, 3], answers), ["a", "b"]));
+    expect(verdict({ a: [1, 0], b: [1, 2, 3] })).toEqual({ kind: "perfect", correct: 3 });
+    expect(verdict({ a: [1, 0], b: [1, 2] })).toEqual({ kind: "best", correct: 2 });
+    expect(verdict({ a: [0] })).toEqual({ kind: "none", correct: 0 });
+    expect(verdict({})).toEqual({ kind: "none", correct: 0 });
   });
 });
