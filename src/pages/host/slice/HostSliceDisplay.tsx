@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 
-import { ConfettiCanvas } from "../../../components/ConfettiCanvas";
 import { ShowcaseBackdrop } from "../../../components/slice/SliceArt";
 import { SliceFinale } from "../../../components/slice/SliceFinale";
 import { SliceShowcase } from "../../../components/slice/SliceShowcase";
@@ -406,7 +405,6 @@ export function HostSliceDisplay({ room, players, updateRoomStatus, updatePlayer
 
               {finished && (
                 <motion.div key="finished" className="h-full w-full" data-testid="slice-finished" {...fade}>
-                  {(standings[0]?.score ?? 0) > 0 && <ConfettiCanvas trigger autoCannon className="pointer-events-none" />}
                   <SliceFinale
                     standings={standings}
                     nameOf={nameOf}

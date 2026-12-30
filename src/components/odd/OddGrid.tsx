@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 
 import { DURATION, EASE, SPRING } from "../../lib/motion";
-import { cellAngle, oddCellLabel, oddColumnLabel, type OddLayout, type OddSecret } from "../../lib/odd";
+import { ODD_STAMP_AT_MS, cellAngle, oddCellLabel, oddColumnLabel, type OddLayout, type OddSecret } from "../../lib/odd";
+import { NeonStamp } from "../neon/NeonStamp";
 import { NEON, type NeonTone } from "../neon/neonArt";
 import { OddGlyph, OddLitGlyph } from "./OddGlyph";
 import { ODD_GLYPH_SHARE, ODD_GRID, drawOddGlow, oddGridPitch } from "./oddShapes";
@@ -14,7 +15,12 @@ interface Props {
   tone: NeonTone;
   /** Açılış: ötekiler söner, farklı olan halkanın içinde parlar. */
   revealed: boolean;
+  /** Açılışın hükmü; tur sürerken null. */
+  verdict: { text: string; tone: "accent" | "muted" } | null;
 }
+
+/** Şekillerin girişi (saniye): son hücre 0,38'de yerinde. Gecikme yalnız hücrenin yerine bakar. */
+const POP = { spread: 0.18, duration: DURATION.base } as const;
 
 /** Bütün şekillerin parıltısı: tek tuval, tur başına tek çizim. */
 function GridGlow({ layout, secret, color, pitch }: { layout: OddLayout; secret: OddSecret; color: string; pitch: number }) {
@@ -36,15 +42,18 @@ function GridGlow({ layout, secret, color, pitch }: { layout: OddLayout; secret:
 /**
  * TV'deki ızgara: her hücrede aynı şekil, aynı renk, aynı boy; tek fark
  * dönüş. Üstte sütun harfleri, solda satır numaraları: misafir aynı hücreyi
- * telefonda bu adla bulur. Bütün ızgara tek seferde belirir (herkes eşit başlar).
+ * telefonda bu adla bulur. Şekiller sol üstten sağ alta hızla dizilir; giriş her
+ * hücrede aynıdır, farklı olanı ele vermez.
  */
-export function OddGrid({ layout, secret, tone, revealed }: Props) {
+export function OddGrid({ layout, secret, tone, revealed, verdict }: Props) {
   const { rows, cols, kind } = layout;
   const pitch = oddGridPitch(rows, cols);
   const color = NEON[tone];
   const cells = Array.from({ length: rows * cols }, (_, cell) => cell);
   const oddCol = revealed && secret ? secret.cell % cols : -1;
   const oddRow = revealed && secret ? Math.floor(secret.cell / cols) : -1;
+  // Damga farklı olanın hiç geçmediği uç satıra iner: halkayı örtmez.
+  const stampRow = oddRow < rows / 2 ? rows - 1 : 0;
   const inset = (pitch * (1 - ODD_GLYPH_SHARE)) / 2;
 
   return (
@@ -56,7 +65,7 @@ export function OddGrid({ layout, secret, tone, revealed }: Props) {
       {Array.from({ length: cols }, (_, col) => (
         <span
           key={`col-${col}`}
-          className={`absolute flex items-center justify-center text-4xl font-extrabold ${col === oddCol ? "" : "text-ink-2"}`}
+          className={`absolute flex items-center justify-center text-5xl font-extrabold ${col === oddCol ? "" : "text-ink-2"}`}
           style={{ left: ODD_GRID.labelWidth + col * pitch, top: 0, width: pitch, height: ODD_GRID.labelHeight, color: col === oddCol ? color : undefined }}
         >
           {oddColumnLabel(col)}
@@ -65,7 +74,7 @@ export function OddGrid({ layout, secret, tone, revealed }: Props) {
       {Array.from({ length: rows }, (_, row) => (
         <span
           key={`row-${row}`}
-          className={`absolute flex items-center justify-center text-4xl font-extrabold tabular-nums ${row === oddRow ? "" : "text-ink-2"}`}
+          className={`absolute flex items-center justify-center text-5xl font-extrabold tabular-nums ${row === oddRow ? "" : "text-ink-2"}`}
           style={{ left: 0, top: ODD_GRID.labelHeight + row * pitch, width: ODD_GRID.labelWidth, height: pitch, color: row === oddRow ? color : undefined }}
         >
           {row + 1}
@@ -84,16 +93,27 @@ export function OddGrid({ layout, secret, tone, revealed }: Props) {
         {secret && (
           <motion.div
             className="absolute inset-0"
-            initial={{ opacity: 0 }}
+            initial={false}
             animate={{ opacity: revealed ? 0.16 : 1 }}
-            transition={{ duration: DURATION.slow, ease: EASE.out }}
+            transition={{ duration: DURATION.slow, ease: EASE.out, delay: revealed ? 0.15 : 0 }}
             data-testid="odd-shapes"
           >
-            <GridGlow layout={layout} secret={secret} color={color} pitch={pitch} />
+            <motion.div
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: POP.duration, ease: EASE.out, delay: POP.spread }}
+            >
+              <GridGlow layout={layout} secret={secret} color={color} pitch={pitch} />
+            </motion.div>
             {cells.map((cell) => {
               const angle = cellAngle(secret, layout, cell);
+              const order = ((cell % cols) + Math.floor(cell / cols)) / (rows + cols - 2);
               return (
-                <div
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.4 }}
+                  animate={{ opacity: 1, scale: [0.4, 1.1, 1] }}
+                  transition={{ duration: POP.duration, ease: EASE.out, delay: order * POP.spread }}
                   key={cell}
                   className="absolute"
                   data-testid={`odd-cell-${cell}`}
@@ -107,7 +127,7 @@ export function OddGrid({ layout, secret, tone, revealed }: Props) {
                   }}
                 >
                   <OddGlyph kind={kind} color={color} angle={angle} />
-                </div>
+                </motion.div>
               );
             })}
           </motion.div>
@@ -119,7 +139,7 @@ export function OddGrid({ layout, secret, tone, revealed }: Props) {
             style={{ left: oddCol * pitch, top: oddRow * pitch, width: pitch, height: pitch }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: DURATION.slow, ease: EASE.out }}
+            transition={{ duration: DURATION.instant }}
             data-testid="odd-marker"
             data-cell={secret.cell}
           >
@@ -133,6 +153,19 @@ export function OddGrid({ layout, secret, tone, revealed }: Props) {
             />
           </motion.div>
         )}
+
+        <div
+          className="pointer-events-none absolute inset-x-0 flex items-center justify-center"
+          style={{ top: stampRow * pitch, height: pitch }}
+        >
+          <NeonStamp
+            text={verdict?.text ?? null}
+            stampKey="verdict"
+            tone={verdict?.tone}
+            delay={ODD_STAMP_AT_MS / 1000}
+            className="whitespace-nowrap bg-bg"
+          />
+        </div>
       </div>
     </div>
   );

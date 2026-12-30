@@ -20,7 +20,11 @@ import {
   oddMultiplier,
   oddOutcome,
   oddPicks,
+  ODD_REVEAL_MS,
+  oddPointsLandAt,
+  oddResultAt,
   oddRoundKey,
+  oddScoresBefore,
   oddWrongCount,
   openOddRound,
   parseOddPick,
@@ -168,5 +172,22 @@ describe("ekran yardımcıları", () => {
     expect(oddWrongCount(reveal)).toBe(1);
     expect(oddWrongCount(resolveOdd({ cell: 5, base: 0 }, []))).toBe(0);
     expect(oddWrongCount(resolveOdd({ cell: 5, base: 0 }, [{ id: "a", cell: 1 }, { id: "b", cell: 2 }]))).toBe(2);
+  });
+
+  it("açılış sırası 2,5 saniyeyi geçmez (0,6 sn puan sayımı dahil), bulan arttıkça uzar", () => {
+    expect(oddPointsLandAt(0)).toBeLessThan(oddPointsLandAt(3));
+    expect(oddPointsLandAt(30)).toBe(oddPointsLandAt(6));
+    expect(oddPointsLandAt(30) + 600).toBeLessThanOrEqual(2500);
+    // Telefon TV'den sonra söyler, yine de okunacak süre kalır.
+    for (const finders of [0, 1, 6, 30]) {
+      expect(oddResultAt(finders)).toBeGreaterThan(oddPointsLandAt(finders));
+      expect(ODD_REVEAL_MS - oddResultAt(finders)).toBeGreaterThanOrEqual(3_500);
+    }
+  });
+
+  it("açılıştan önceki puanlar: bu turun kazancı düşülür", () => {
+    const reveal = resolveOdd({ cell: 5, base: 0 }, [{ id: "a", cell: 5 }, { id: "b", cell: 1 }]);
+    expect(oddScoresBefore({ scores: { a: 500, b: 170 }, reveal })).toEqual({ a: 300, b: 170 });
+    expect(oddScoresBefore({ scores: { a: 500 }, reveal: null })).toEqual({ a: 500 });
   });
 });

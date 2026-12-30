@@ -1,3 +1,6 @@
+import { motion } from "framer-motion";
+
+import { SPRING } from "../../lib/motion";
 import { oddCellLabel, oddColumnLabel } from "../../lib/odd";
 
 interface Props {
@@ -13,16 +16,16 @@ interface Props {
 /**
  * Telefondaki boş ızgara: TV'dekiyle aynı satır, sütun, harf ve numaralar.
  * Şekiller yalnız TV'dedir; hücreler düz tuşlardır. En büyük ızgara 5×7 olduğu
- * için tuşlar küçülür: dokunuş yalnız işaretler, gönderme ayrı düğmededir.
+ * için boşluklar ve etiketler daralır (360 px ekranda hücre en az 44 px): dokunuş yalnız işaretler, gönderme ayrı düğmededir.
  */
 export function OddPad({ rows, cols, selected, closed, onSelect }: Props) {
   const selectedCol = selected === null ? -1 : selected % cols;
   const selectedRow = selected === null ? -1 : Math.floor(selected / cols);
-  const gap = cols >= 6 ? 4 : 6;
+  const wide = cols >= 6;
   return (
     <div
       className="mx-auto grid w-full max-w-[26rem]"
-      style={{ gridTemplateColumns: `1.25rem repeat(${cols}, minmax(0, 1fr))`, gap }}
+      style={{ gridTemplateColumns: `${wide ? 14 : 20}px repeat(${cols}, minmax(0, 1fr))`, gap: wide ? 3 : 6 }}
       data-testid="odd-pad"
       data-rows={rows}
       data-cols={cols}
@@ -45,7 +48,7 @@ export function OddPad({ rows, cols, selected, closed, onSelect }: Props) {
           const cell = row * cols + col;
           const on = cell === selected;
           return (
-            <button
+            <motion.button
               key={cell}
               type="button"
               data-testid={`odd-pad-${cell}`}
@@ -53,6 +56,8 @@ export function OddPad({ rows, cols, selected, closed, onSelect }: Props) {
               aria-pressed={on}
               disabled={closed}
               onClick={() => onSelect(cell)}
+              whileTap={closed ? undefined : { scale: 0.96 }}
+              transition={SPRING.stiff}
               className={`aspect-square rounded-lg border-2 ${on ? "border-accent bg-accent" : "border-line bg-surface"} ${closed && !on ? "opacity-40" : ""}`}
             />
           );

@@ -11,7 +11,7 @@ import {
   type Phone,
   type Tv,
 } from "./support/cafe";
-import { adminGet, adminQuery, adminUpdate, clearAuth, clearFirestore } from "./support/emulator";
+import { adminGet, adminQuery, adminUpdate, adminSet, clearAuth, clearFirestore } from "./support/emulator";
 
 /**
  * KAÇ IŞIK?: TV'de ışıklar yanıp söner, herkes kaç tane olduğunu telefondan
@@ -138,6 +138,7 @@ test("KAÇ IŞIK?: yakın tahmin çok puan alır; sayı odaya sızmaz, cevapsız
     // Işıklar söner: TV tahmini sorar, telefonlarda tuş takımı açılır.
     await expect(stageOf(tv)).toHaveAttribute("data-phase", "guess", { timeout: 20_000 });
     await expect(tv.page.getByTestId("count-counter")).toHaveText("0 / 3 fertig");
+    await expect(tv.page.getByTestId("count-dark")).toBeVisible();
     if (process.env.E2E_SHOTS) await tv.page.waitForTimeout(700);
     await shot(tv.page, "tv-tahmin");
 
@@ -160,6 +161,9 @@ test("KAÇ IŞIK?: yakın tahmin çok puan alır; sayı odaya sızmaz, cevapsız
 
     // Tahminler açılışa kadar yalnız `answers`'ta: oda belgesi hiçbirini taşımaz, TV yalnız sayar.
     await expect(tv.page.getByTestId("count-counter")).toHaveText("2 / 3 fertig");
+    await expect(standing(tv, id(p1))).toHaveAttribute("data-answered", "true");
+    await expect(standing(tv, id(p3))).toHaveAttribute("data-answered", "false");
+    await shot(tv.page, "tv-tahmin-onay");
     const during = await roomOf(tv.roomId);
     expect(during?.status).toBe("count_play");
     expect((during?.count as Count).reveal).toBeNull();
@@ -189,23 +193,28 @@ test("KAÇ IŞIK?: yakın tahmin çok puan alır; sayı odaya sızmaz, cevapsız
     await expect(standing(tv, id(p1))).toHaveAttribute("data-score", "0");
     await expect(p1.page.getByTestId("count-result")).toHaveCount(0);
     await expect(p1.page.getByTestId("neon-my-score")).toHaveAttribute("data-score", "0");
+    if (process.env.E2E_SHOTS) await tv.page.waitForTimeout(1300);
+    await shot(tv.page, "tv-sayim");
 
     // Sayı yerine oturur: ışıklar sayıldı, tahminler yakından uzağa dizilir, tablo güncellenir.
     await landed(tv);
     await expect(tv.page.getByTestId("count-number")).toHaveText(String(s1.count));
     await expect(tv.page.getByTestId("count-replay")).toHaveAttribute("data-lit", String(s1.count));
+    await expect(tv.page.getByTestId("neon-stamp")).toHaveText("Volltreffer!");
     const chips = tv.page.getByTestId("count-chips").locator("li");
     await expect(chips).toHaveCount(3);
     await expect(chips.nth(0)).toHaveAttribute("data-testid", `count-chip-${id(p1)}`);
     await expect(chips.nth(0)).toHaveAttribute("data-exact", "true");
     await expect(chips.nth(0)).toHaveAttribute("data-closest", "true");
-    await expect(chips.nth(0)).toContainText(`+${gain1.p1} Punkte`);
+    await expect(chips.nth(0)).toContainText("Volltreffer!");
     await expect(chips.nth(1)).toHaveAttribute("data-testid", `count-chip-${id(p2)}`);
     await expect(chips.nth(1)).toHaveAttribute("data-gain", String(gain1.p2));
+    await expect(chips.nth(1)).toContainText("1 daneben");
     await expect(chips.nth(2)).toHaveAttribute("data-testid", `count-chip-${id(p3)}`);
     await expect(chips.nth(2)).toHaveAttribute("data-gain", "0");
     await expect(standing(tv, id(p1))).toHaveAttribute("data-score", String(gain1.p1));
     await expect(standing(tv, id(p2))).toHaveAttribute("data-score", String(gain1.p2));
+    await expect(standing(tv, id(p1))).toContainText(`+${gain1.p1}`);
     await expect(standing(tv, id(p3))).toHaveAttribute("data-score", "0");
     await expect(tv.page.getByTestId("neon-speech")).toContainText("Volltreffer!");
     if (process.env.E2E_SHOTS) await tv.page.waitForTimeout(900);
@@ -216,12 +225,15 @@ test("KAÇ IŞIK?: yakın tahmin çok puan alır; sayı odaya sızmaz, cevapsız
     await expect(p1.page.getByTestId("count-result")).toContainText("Volltreffer!");
     await expect(p1.page.getByTestId("count-gain")).toHaveText(`+${gain1.p1} Punkte`);
     await expect(p1.page.getByTestId("neon-my-score")).toHaveAttribute("data-score", String(gain1.p1));
+    await expect(p1.page.getByTestId("neon-rank-line")).toHaveAttribute("data-rank", "1");
+    if (process.env.E2E_SHOTS) await p1.page.waitForTimeout(500);
     await shot(p1.page, "telefon-sonuc");
     await expect(p2.page.getByTestId("count-result")).toHaveAttribute("data-result", "near");
     await expect(p2.page.getByTestId("count-result")).toHaveAttribute("data-gain", String(gain1.p2));
     await expect(p2.page.getByTestId("count-result")).toContainText("1 daneben");
     await expect(p3.page.getByTestId("count-result")).toHaveAttribute("data-result", "far");
     await expect(p3.page.getByTestId("count-gain")).toHaveText("+0 Punkte");
+    await expect(p3.page.getByTestId("neon-rank-line")).toHaveAttribute("data-rank", "3");
     await shot(p3.page, "telefon-uzak");
 
     // 2. tur: biri hiç tahmin etmez. TV tur ortasında yenilenir, aynı ışıklarla sürer.
@@ -258,7 +270,9 @@ test("KAÇ IŞIK?: yakın tahmin çok puan alır; sayı odaya sızmaz, cevapsız
     await expect(p3.page.getByTestId("count-timeup")).toBeVisible({ timeout: 25_000 });
     await expect(p3.page.getByText("Zeit abgelaufen")).toBeVisible();
     // Beklemeyi kısalt: süre birazdan doluyor. Tahmin etmeyen olsa da tur kapanır.
-    await adminUpdate(`rooms/${tv.roomId}`, { count: { ...(await countOf(tv.roomId)), guess_ends_at: Date.now() + 1500 } });
+    await adminUpdate(`rooms/${tv.roomId}`, { count: { ...(await countOf(tv.roomId)), guess_ends_at: Date.now() + 4500 } });
+    await expect(tv.page.getByTestId("neon-final-count").first()).toBeVisible();
+    await shot(tv.page, "tv-son-saniye");
     const afterSecond = await waitForStatus(tv, "count_reveal", 1);
     const gain2 = { p1: 150 + CLOSEST, p2: points(near2, s2.count) };
     expect(gain2.p2).toBeGreaterThan(0);
@@ -294,6 +308,9 @@ test("KAÇ IŞIK?: yakın tahmin çok puan alır; sayı odaya sızmaz, cevapsız
     const gain6 = { p1: (150 + CLOSEST) * 2, p2: points(near6, s6.count) * 2 };
     expect(points(far6, s6.count)).toBe(0);
     expect(last.reveal?.gains).toEqual({ [id(p1)]: gain6.p1, [id(p2)]: gain6.p2 });
+    await landed(tv);
+    if (process.env.E2E_SHOTS) await tv.page.waitForTimeout(2500);
+    await shot(tv.page, "tv-acilis-son-tur");
     await expect.poll(async () => (await roomOf(tv.roomId))?.status, { timeout: 40_000 }).toBe("count_finished");
     const final = await countOf(tv.roomId);
     const total = { p1: gain1.p1 + gain2.p1 + gain6.p1, p2: gain1.p2 + gain2.p2 + gain6.p2 };
@@ -362,22 +379,42 @@ test("KAÇ IŞIK?: personel erken bitirir, tekrar oyna yeni oyunu açar", async 
 
     // Yazılıp gönderilmeyen tahmin süre dolarken kendiliğinden gider ve TV'ye yetişir.
     await typeGuess(p1, fresh.count);
+    await expect(p1.page.getByTestId("neon-phone-final").first()).toBeVisible({ timeout: 20_000 });
+    await shot(p1.page, "telefon-son-saniye");
     await expect(p1.page.getByTestId("count-locked")).toHaveAttribute("data-guess", String(fresh.count), { timeout: 25_000 });
     const auto = await waitForStatus(tv, "count_reveal", 0);
     expect(auto.reveal?.guesses).toEqual({ [p1.playerId ?? ""]: fresh.count });
     expect(auto.scores).toEqual({ [p1.playerId ?? ""]: 150 + CLOSEST });
 
     // Kalabalık oda: sekiz göze sığmayan tahminler "+N" olur. Yerleşim denetimi için
-    // açılışa on tahmin daha eklenir (odada olmayan kimliklerin adı "?" görünür).
-    const crowd = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`misafir${i}`, fresh.count + i + 1]));
+    // odaya altı uzun adlı oyuncu (tablo sekiz satır olur), açılışa on tahmin eklenir
+    // (odada olmayan kimliklerin adı "?" görünür).
+    const crowd = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`misafir${i}`, fresh.count + i + 2]));
+    // Kimse tam bilmesin: en yakın tahmin bir fazla, mühür sakin.
+    crowd[p1.playerId ?? ""] = fresh.count + 1;
+    const template = (await adminGet(`players/${p1.playerId}`)) ?? {};
+    for (let i = 0; i < 6; i++) {
+      await adminSet(`players/misafir${i}`, { ...template, uid: `misafir${i}`, nickname: `MAXIMILIAN-${i}-WWW` });
+    }
     await adminUpdate(`rooms/${tv.roomId}`, { count: { ...auto, reveal: { ...auto.reveal, guesses: { ...auto.reveal?.guesses, ...crowd } } } });
     await landed(tv);
     await expect(tv.page.getByTestId("count-chips").locator("li")).toHaveCount(8);
     await expect(tv.page.getByTestId("count-chips-more")).toHaveText("+4 weitere");
+    await expect(tv.page.getByTestId("neon-stamp")).toHaveText("1 daneben");
     if (process.env.E2E_SHOTS) {
-      await tv.page.waitForTimeout(1200);
+      await tv.page.waitForTimeout(2200);
       await tv.page.screenshot({ path: "e2e-results/kac-isik-kalabalik.jpg", quality: 85 });
     }
+    // Uzun adlarla da kartlar sahnede kalır, sağdaki tabloya değmez.
+    const row = tv.page.locator('[data-testid^="count-standing-"]');
+    await expect(row).toHaveCount(8);
+    const stage = await stageOf(tv).boundingBox();
+    const last = await tv.page.getByTestId("count-chips-more").boundingBox();
+    const table = await row.last().boundingBox();
+    if (!stage || !last || !table) throw new Error("Açılış yerleşimi ölçülemedi");
+    expect(last.y + last.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+    expect(table.y + table.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+    expect(last.x + last.width).toBeLessThan(table.x);
 
     for (const p of [tv, ...phones]) expect(realErrors(p), p.page.url()).toEqual([]);
   } finally {

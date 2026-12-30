@@ -6,6 +6,7 @@ import {
   COUNT_GRACE_MS,
   COUNT_GUESS_MS,
   COUNT_LAND_MS,
+  COUNT_POINTS_MS,
   COUNT_LEAD_MS,
   COUNT_LEAD_VOICE_MS,
   COUNT_MAX_GUESS,
@@ -155,7 +156,10 @@ describe("ekran zamanlaması", () => {
   });
 
   it("açılış süresi sayımı ve tahmin kartlarını taşır; telefon TV'den sonra söyler", () => {
-    expect(COUNT_RESULT_DELAY_MS).toBeGreaterThan(COUNT_LAND_MS);
+    expect(COUNT_POINTS_MS).toBeGreaterThan(COUNT_LAND_MS);
+    expect(COUNT_RESULT_DELAY_MS).toBeGreaterThan(COUNT_POINTS_MS);
+    // Oyuncu kendi sonucunu okuyacak kadar görür.
+    expect(COUNT_REVEAL_MS - COUNT_RESULT_DELAY_MS).toBeGreaterThanOrEqual(3_500);
     expect(COUNT_REVEAL_MS - COUNT_LAND_MS).toBeGreaterThanOrEqual(4_000);
   });
 

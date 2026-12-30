@@ -68,31 +68,46 @@ geçerli kalır (eski ızgaraya göre verilmiştir); bu yalnız kayıt silinmiş
 
 - Sol üstte tur şeridi (`NeonRoundBar`: tur, çift puan, "N / M cevapladı", süre),
   sağda puan tablosu (`NeonStandings`), altında sahne.
-- Sahne: ızgara, üstünde sütun harfleri (A, B, C …), solunda satır numaraları
-  (en az 36 px). Her tur tek bir neon tonu (`NEON_TONES` sırayla). Bütün ızgara
-  tek seferde belirir (tek `LIGHTS_ON`), herkes eşit başlar.
+- Sahne: solda ızgara, sağında aynı boyda pano (`OddSidePanel`, 340 px); ikisi
+  birlikte tur şeridi kadar geniştir. Izgara sahnenin yüksekliğini ya da
+  genişliğini doldurur (`oddGridPitch`: hücre 3×4'te 213 px, 5×7'de 125 px);
+  sütun harfleri ve satır numaraları 48 px. Her tur tek neon tonu.
+- Giriş: şekiller sol üstten sağ alta 0,38 saniyede dizilir. Gecikme yalnız
+  hücrenin yerine bağlıdır, hareket her hücrede aynıdır: farklı olanı ele vermez.
 - Şekiller SVG; parıltı tek bir tuvale tur başına bir kez çizilir (`drawGlow`
   damgaları şeklin çizgisi boyunca). Kare döngüsü, gölge, blur yok.
-- Yan pano tur sürerken kaçıncı bulanın ne alacağını gösterir. Açılışta farklı
-  olanın koordinatı ("C3"), bulanlar sırasıyla (en çok 6, kalanı "+N") ve yanlış
-  hücreye dokunanların sayısı gelir; kimse bulamadıysa tek satır.
-- Açılışta öteki şekiller soluklaşır, farklı olan halkanın içinde parlar; sütun
-  harfi ve satır numarası vurgulanır.
-- Bitiş: `NeonFinale`; kupa oyunun halkası, puan alan varsa konfeti.
+- Pano tur sürerken kaçıncı bulanın ne alacağını gösterir; son üç saniyede liste
+  söner, yerine dev "3 · 2 · 1" gelir. Sayaç ızgaraya hiç binmez.
+- Kim cevapladı: puan tablosunda adının yanındaki onay.
+- Açılış sırayla (`oddPointsLandAt`, en çok 2,5 sn):
+  1. halka farklı olanın üstüne iner, ötekiler söner, panoda koordinat ("C3");
+  2. 0,5 sn: damga ("BULUNDU!" / soluk "GÖZDEN KAÇTI"), farklı olanın
+     bulunmadığı uç satırda, halkayı örtmez;
+  3. 0,9 sn: bulanlar sırayla (en çok 6, kalanı "+N");
+  4. en son yanlış hücreye dokunanların sayısı ve tabloya inen puanlar
+     ("+200", yükselenin sırası "▲2"). Tablo o ana kadar eski puanları gösterir
+     (`oddScoresBefore`).
+- Bitiş: `NeonFinale`; kupa oyunun halkası, puan alan varsa şampiyonun adı oturunca konfeti.
 
 ## Telefon
 
 - Tur: TV'dekiyle aynı satır, sütun, harf ve numaralı boş ızgara. Hücreler düz
-  tuşlardır; şekiller yalnız TV'dedir. En büyük ızgara 5×7 olduğu için (360 px
-  genişlikte hücre ≈ 39 px) seçim iki adımdır: dokunuş hücreyi işaretler ve
+  tuşlardır; şekiller yalnız TV'dedir. En büyük ızgara 5×7'de, 360 px
+  genişlikte de hücre en az 44 px'tir (test ölçer): ızgara kenar boşluğuna taşar,
+  boşluk ve etiketler daralır. Yine de seçim iki adımdır: dokunuş hücreyi işaretler ve
   koordinatı büyükçe gösterir, "Gönder" kesinleştirir. Göndermeden önce seçim
   değişebilir; gönderince kilitlenir. Gönderilen dokunuş `sessionStorage`'da
   tutulur, sayfa yenilense de kilitli görünür.
-- Kalan süre telefonun kendi saatiyle sayılır (`lib/countdown`).
-- Açılış: telefon sonucu TV'den önce söylemez; 1 saniye "Ekrana bak!" der
-  (`ODD_RESULT_DELAY_MS`), sonra kaçıncı bulduğunu ve kazancı ("2. buldun!
+- Kalan süre telefonun kendi saatiyle sayılır (`lib/countdown`). Son üç saniye
+  üst şeritte sayılır; göndermemiş oyuncuda her saniye hafif titreşim.
+- Hücreler ve gönder düğmesi basınca küçülür; seçim ve gönderme titreşir.
+- Açılış: telefon sonucu TV'den önce söylemez; puanlar TV'deki tabloya inene
+  kadar "Ekrana bak!" der (`oddResultAt`, 1,3-2 sn), sonra kaçıncı bulduğunu ve kazancı ("2. buldun!
   +170 puan"), yanlışsa doğru koordinatı, dokunmadıysa "Bu turda cevap
   vermedin" yazar. Üstteki puan da sonuçla birlikte güncellenir.
+  Kazanç sıfırdan sayar, altında sıra yazar (`NeonRankLine`). Sıra yalnız
+  `odd.scores`'tan hesaplanır: puan aldıktan sonra odadan çıkan biri varsa
+  TV'deki sıradan bir geride görünebilir.
 - Bitiş: sıra, puan ve ilk üç (`PlayerStageScreen`; oyuncu listesi bir kez
   `getDocs` ile okunur, dinleyici yok).
 
@@ -111,7 +126,8 @@ Replikler `ODD_LINES`, dosyalar `public/fark/ses/<replik>.<dil>.mp3`, metinler
 
 - `src/lib/odd.test.ts`: ızgara ve gizli, dokunuş doğrulama, sıra puanı, çift
   puan; ekran yardımcıları (`oddCellLabel`, `oddCloseAt`, `oddPicks`,
-  `oddGainAt`, `oddOutcome`, `oddWrongCount`).
+  `oddGainAt`, `oddOutcome`, `oddWrongCount`, `oddPointsLandAt`,
+  `oddScoresBefore`).
 - `e2e/farkli-olan.spec.ts` (üç gerçek telefon sayfası; doğru hücre gizli
   belgeden yönetici okumasıyla öğrenilir):
   - İki telefon doğru hücreyi art arda bulur: ilki 200, ikincisi 170 alır;
@@ -119,7 +135,8 @@ Replikler `ODD_LINES`, dosyalar `public/fark/ses/<replik>.<dil>.mp3`, metinler
     dokunuşları taşımaz.
   - Kimsenin bulamadığı tur (biri hiç dokunmaz); TV tur ortasında yenilenir ve
     gizliyi kayıttan geri okur.
-  - Son tur çift puan; en büyük ızgara 360×640 telefona kaydırmasız sığar;
+  - Son tur çift puan; en büyük ızgara 360×640 telefona kaydırmasız sığar,
+    hücre en az 44 px; geri sayım ızgaranın dışında kalır;
     bitişte `total_score` ve gece ligi puanları.
   - İkinci test: personel açılışta erken bitirir, bekleyen zamanlayıcı oyunu
     yeniden açmaz; "tekrar oyna" yeni oyun kimliği ve yeni gizliyle başlar.

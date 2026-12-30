@@ -270,6 +270,15 @@ export function memoryRevealRows(reveal: MemoryReveal, playerIds: readonly strin
     .map(({ row }) => row);
 }
 
+/** Açılışın hükmü: hatasız tekrarlayan var, en iyi yarım dizi ya da hiç doğru yok. */
+export type MemoryVerdict = { kind: "perfect" | "best" | "none"; correct: number };
+
+export function memoryVerdict(rows: readonly MemoryRevealRow[]): MemoryVerdict {
+  const correct = Math.max(0, ...rows.map((row) => row.correct ?? 0));
+  if (rows.some((row) => row.perfect)) return { kind: "perfect", correct };
+  return { kind: correct > 0 ? "best" : "none", correct };
+}
+
 /** Bu açılışta diziyi hatasız tekrarlayan var mı? */
 export const anyPerfect = (reveal: MemoryReveal): boolean =>
   reveal.sequence.length > 0 && Object.values(reveal.correct).some((n) => n === reveal.sequence.length);

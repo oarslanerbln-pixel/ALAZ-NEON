@@ -1,6 +1,8 @@
+import { motion } from "framer-motion";
 import { Delete } from "lucide-react";
 
 import { useLocale } from "../../hooks/useLocale";
+import { SPRING } from "../../lib/motion";
 import { NEON, neonSurface } from "../neon/neonArt";
 
 /** Telefondaki sayı kutusu: tahmin, gerçek sayı. `lit` yanan tabela gibi dolar. */
@@ -20,7 +22,9 @@ export function CountTile({ label, value, lit = false, tone = "amber" }: { label
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 const KEY_CLASS =
-  "surface flex min-h-12 items-center justify-center rounded-2xl text-3xl font-extrabold tabular-nums text-ink transition-transform duration-100 active:scale-95 active:bg-surface-2";
+  "surface flex min-h-12 items-center justify-center rounded-2xl text-3xl font-extrabold tabular-nums text-ink active:bg-surface-2";
+/** Dokunuşun anında görülen karşılığı. */
+const PRESS = { whileTap: { scale: 0.96 }, transition: SPRING.stiff } as const;
 
 interface Props {
   /** O ana kadar yazılan haneler ("" – "99"). */
@@ -41,22 +45,25 @@ export function CountKeypad({ text, onKey }: Props) {
             className="flex h-20 w-[4.5rem] items-center justify-center rounded-2xl border-2 text-5xl font-extrabold tabular-nums"
             style={neonSurface(NEON.amber, false)}
           >
-            {slots[slot].trim()}
+            {/* Yazılan hane yerine "basılır"; silinince sessizce boşalır. */}
+            <motion.span key={slots[slot]} initial={{ opacity: 0, scale: 1.25 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING.snappy}>
+              {slots[slot].trim()}
+            </motion.span>
           </span>
         ))}
       </div>
       <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2">
         {KEYS.map((key) => (
-          <button key={key} type="button" data-testid={`count-key-${key}`} className={KEY_CLASS} onClick={() => onKey(key)}>
+          <motion.button key={key} type="button" data-testid={`count-key-${key}`} className={KEY_CLASS} onClick={() => onKey(key)} {...PRESS}>
             {key}
-          </button>
+          </motion.button>
         ))}
-        <button type="button" data-testid="count-key-0" className={`${KEY_CLASS} col-span-2`} onClick={() => onKey("0")}>
+        <motion.button type="button" data-testid="count-key-0" className={`${KEY_CLASS} col-span-2`} onClick={() => onKey("0")} {...PRESS}>
           0
-        </button>
-        <button type="button" data-testid="count-key-del" aria-label={t("count.delete")} className={KEY_CLASS} onClick={() => onKey("del")}>
+        </motion.button>
+        <motion.button type="button" data-testid="count-key-del" aria-label={t("count.delete")} className={KEY_CLASS} onClick={() => onKey("del")} {...PRESS}>
           <Delete className="h-8 w-8" aria-hidden="true" />
-        </button>
+        </motion.button>
       </div>
     </>
   );

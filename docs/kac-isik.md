@@ -46,7 +46,7 @@ durumdur; içindeki evreyi her ekran kendi saatiyle çıkarır (`countPhaseAt`):
 |---|---|---|
 | Hazırlık (`show_ends_at` − 4,5 sn'ye kadar) | "Gözler ekrana!" | "Ekrana bak!", tuş yok |
 | Işıklar (`show_ends_at`'e kadar) | Işıklar 0,6 sn içinde sırayla yanar, sonra kıpırdamaz; süre çubuğu | Aynı ekran: gözler TV'de kalır |
-| Tahmin (`guess_ends_at`'e kadar) | Işıklar söner, sahnede sakin bir "?"; kaç kişinin yazdığı | İki haneli gösterge, tuş takımı, GÖNDER; gönderince kilit ekranı |
+| Tahmin (`guess_ends_at`'e kadar) | Işıklar söner; kararmış sahnenin ortasında büyük "?" tabelası ve soru; yazanın adına tabloda onay düşer; son üç saniyede "?" yerini 3-2-1'e bırakır | İki haneli gösterge, tuş takımı, GÖNDER; gönderince kilit ekranı |
 
 - Telefon evreleri kendi saatiyle sayar (`lib/countdown`): turun açıldığını
   canlı gördüyse o andan, tur ortasında açıldıysa TV'nin yazdığı anlardan.
@@ -68,16 +68,21 @@ tahminler, kazançlar, en yakınlar). Sayım TV'nin kendi saatiyle oynar
 
 | An | Ne olur |
 |---|---|
-| 0–0,5 sn | Sahne küçülür: solda ışıkların tekrarı (aynı tohum, aynı yerler), sağda büyük sayı |
+| 0–0,5 sn | Sahne kurulur: solda ışıkların tekrarı (aynı tohum, aynı yerler), sağda büyük sayı; ikisi sahnenin ortasında |
 | 0,5–3 sn | Sayı 0'dan gerçek sayıya sayar; her sayıda bir ışık yanar (`litCount`) |
-| 3 sn | Sayı yerine oturur; tahmin kartları en yakından uzağa dizilir (en çok 8 göz, fazlası "+N"), tablo güncellenir; tam bilen varsa sunucu konuşur |
+| 3 sn | Sayı yerine oturur; tam bilen varsa sunucu konuşur |
+| ~3,5 sn | Mühür iner: "Tam isabet!" (vurgu rengi) ya da en yakın tahminin farkı (sakin); ışıklar ve sayı yukarı kayıp tahminlere yer açar |
+| 3,75–4,5 sn | Tahmin kartları en uzaktan en yakına düşer; en yakın solda durur (en çok 8 göz, fazlası "+N") |
+| 4,8 sn | Puanlar tabloya iner: "+N" rozeti ve sıra yükselişi (`COUNT_POINTS_MS`) |
 | 9 sn | Sıradaki tur ya da bitiş |
 
-- Puan tablosu sayı yerine oturana kadar turdan önceki puanı gösterir
+- Kimse tahmin etmediyse kart yok; mühür "Tahmin yok" der.
+- Puan tablosu tahminler dizilene kadar turdan önceki puanı gösterir
   (`countScoresBefore`).
-- Telefon kendi sonucunu 3,3 sn sonra gösterir (`COUNT_RESULT_DELAY_MS`,
+- Telefon kendi sonucunu 5 sn sonra gösterir (`COUNT_RESULT_DELAY_MS`,
   telefonun durumu gördüğü andan sayılır): tahmini, gerçek sayı, kazanç; tam
-  isabet ve en yakın için ayrı başlık. Üstteki puanı da o ana kadar eski
+  isabet ve en yakın için ayrı başlık. Kazanç sayarak artar, altında oyuncunun
+  sırası yazar (`NeonRankLine`). Üstteki puanı da o ana kadar eski
   hâliyle kalır. Tahmin etmeyene gerçek sayı ve "bu turda cevap vermedin"
   yazılır.
 
@@ -106,6 +111,19 @@ tahminler, kazançlar, en yakınlar). Sayım TV'nin kendi saatiyle oynar
 - Sahne 1300 × 696 px (`components/count/stageLayout.ts`); açılıştaki tekrar
   aynı en/boy oranını kullanır ki ışıklar aynı yerde yansın.
 
+## Sahne hissi (30.12.2026)
+
+- **Adalet:** ışıklar yanarken sahnede başka hiçbir şey çizilmez; süre, yerleşim
+  ve ışık çizimi değişmedi. Söndükten sonra boş ampul izi de yok: yerleri
+  gösterilseydi sayılabilirdi.
+- Açılıştaki tekrar 0,6'dan 0,66 ölçeğe, sayı 240'tan 260 px'e çıktı (yan yana
+  sığan en büyük ölçü).
+- Kazanç tahmin kartından kalktı: tabloda iniyor. Kart yalnız farkı söyler.
+- Telefon sonucu 3,3 sn yerine 5 sn'de gelir ki TV'den önce söylemesin; tur ve
+  açılış süreleri aynı.
+- Telefonda tuşlar ve GÖNDER basınca küçülür, yazılan hane yerine oturur; son üç
+  saniyede tahmin göndermemiş oyuncunun telefonu hafifçe titrer.
+
 ## Sunucu
 
 Replikler `COUNT_LINES`, dosyalar `public/isik/ses/<replik>.<dil>.mp3`,
@@ -129,7 +147,8 @@ Efektler: ışıklar yanınca `LIGHTS_ON`, sönünce `LIGHTS_OFF`.
   hiç yazmayan oyuncu; sayının odaya sızmadığı; TV ve telefonun tur ortasında
   yenilenmesi; sonucun telefonda TV'den önce görünmediği; çift puanlı son tur,
   skor ve gece ligi yazımı; erken bitirme, tekrar oyna, süre dolarken
-  kendiliğinden giden tahmin ve kalabalık odada "+N" gözü.
+  kendiliğinden giden tahmin; sekiz uzun adlı oyuncu ve "+N" gözüyle
+  kalabalık odada kartların tabloya ve sahne kenarına taşmadığı.
 
 Ekran görüntüleri: `docs/gorsel/kac-isik/` (`E2E_SHOTS=1` ile
 `e2e/kac-isik.spec.ts` üretir).

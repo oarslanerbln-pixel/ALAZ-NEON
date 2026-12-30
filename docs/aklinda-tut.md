@@ -54,7 +54,7 @@ TV: `pages/host/memory/`, telefon: `pages/player/memory/`, ortak parçalar:
 | Evre | TV | Telefon |
 |---|---|---|
 | Gösterim (`show_ends_at`'e kadar) | Dört tabela; dizi oynar. Altta kaç ışığın oynadığını sayan noktalar (hangileri olduğu değil) | "Ekrana bak!"; tuşlar yok, dizi telefonda hiç görünmez |
-| Cevap (`input_ends_at`'e kadar) | Tabelalar söner, "N / M cevapladı", süre çubuğu, cevaplayanların adı | 2×2 tuş, dizi boyu kadar yuva, "Geri al"; gönderince kilitli ekran |
+| Cevap (`input_ends_at`'e kadar) | Tabelalar söner, "N / M cevapladı", süre çubuğu; cevaplayanın yanında puan tablosunda onay; son üç saniyede "3 · 2 · 1" | 2×2 tuş, dizi boyu kadar yuva, "Geri al"; gönderince kilitli ekran |
 
 - Gösterim saatten sürülür (`useMemoryPlayback`: başlangıç
   `show_ends_at - showMs(length)`, o anki ışık `padAt`, sıradaki yanma/sönme
@@ -62,15 +62,41 @@ TV: `pages/host/memory/`, telefon: `pages/player/memory/`, ortak parçalar:
 - Telefon süreyi kendi saatiyle sayar (`memoryPhoneClock`): turun açıldığını
   canlı gördüyse o andan, sayfa tur ortasında açıldıysa host'un yazdığı
   anlardan (tam süreyi aşmadan). TV ile saat farkı tuşları erken açmaz.
-- Açılış (`MEMORY_REVEAL_MS`, 7,5 sn): önce doğru dizi küçük tabelalarla,
-  1,6 sn sonra oyuncu satırları (ad, bildiği ışıklar dolu nokta, kazanç;
-  hatasızlar "KUSURSUZ" rozetiyle). Puan tablosu satırlarla birlikte
-  güncellenir (`memoryScoresBefore`). En çok 8 satır, kalanı "+N".
+- Açılış (`MEMORY_REVEAL_MS`, 7,5 sn): sırayla sahnelenir, ayrıntı aşağıda
+  ("Sahne hissi"). En çok 8 satır, kalanı "+N".
 - Telefon kendi sonucunu TV satırları gösterdikten sonra söyler
   (`MEMORY_RESULT_DELAY_MS`); o ana kadar üst şeritteki puanı da eski hâliyle
   kalır. Cevap vermeyene hemen söylenir.
 - Gönderilen cevap `sessionStorage`'da tutulur: telefon yenilense de kilitli
   ekranı görür.
+
+## Sahne hissi (30.12.2026)
+
+Tur süreleri, dizi ve puanlama aynı; değişen yalnız sunum.
+
+TV:
+
+- Dört tabela 1300 px'lik sahnenin tamamını kaplar (`MemorySignRow`). Yanan
+  tabela kendi notasıyla birlikte kısa bir vuruşla büyür.
+- Cevap sırasında ayrı isim rozetleri yok: kimin gönderdiği `NeonStandings`'te
+  onayla görünür. Son üç saniyede tabelalar iyice solar, ortada
+  `NeonFinalCount` sayar (o an tabelalarda bilgi yoktur).
+- Açılış (`MemoryRevealPanel`), 2,5 sn içinde biter:
+
+| An (yaklaşık) | Ne olur |
+|---|---|
+| 0,3 sn | Doğru dizi tabela tabela yanar (8 ışıkta aralık kısalır) |
+| 0,9-1,1 sn | Hüküm iner (`NeonStamp`, `memoryVerdict`): hatasız varsa vurgu renginde "KUSURSUZ!", yoksa sakin "EN İYİ: 2 / 3" ya da "TUTTURAN YOK" |
+| 1,6 sn | Satırlar sondan birinciye gelir, noktaları dolar. Damga henüz inmediyse (yavaş TV) onu bekler, en geç 2,2 sn'de yine gelir: telefon TV'nin önüne geçmesin |
+| 2,2 sn | Kazançlar puan tablosuna iner (o ana kadar `memoryScoresBefore`); telefonlar da kendi sonucunu bu anda söyler |
+
+- Satır yüksekliği oyuncu sayısına göre hesaplanır ve yeri baştan ayrılır:
+  8 ışık ve 8 oyuncuda da sahneye sığar, satırlar gelince düzen kaymaz.
+
+Telefon: tuşlar basınca küçülür (titreşim zaten vardı, tek kalır), girilen her
+ışık yuvasına zıplayarak girer, son üç saniyede yalnız henüz göndermeyen telefon
+titrer. Sonuç ekranında kazanç sayarak artar ve `NeonRankLine` oyuncunun sırasını
+söyler (cevap vermeyene de, TV'den önce değil).
 
 ## Güvenlik
 
