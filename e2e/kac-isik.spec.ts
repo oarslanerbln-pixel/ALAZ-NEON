@@ -408,6 +408,18 @@ test("KAÇ IŞIK?: personel erken bitirir, tekrar oyna yeni oyunu açar", async 
     // Uzun adlarla da kartlar sahnede kalır, sağdaki tabloya değmez.
     const row = tv.page.locator('[data-testid^="count-standing-"]');
     await expect(row).toHaveCount(8);
+    // Kartlar aşağıdan kayarak girer: ölçüm, hepsi yerine oturunca yapılır.
+    await expect
+      .poll(
+        () =>
+          tv.page
+            .getByTestId("count-chips-more")
+            .locator("xpath=..")
+            .locator(":scope > li")
+            .evaluateAll((items) => items.filter((el) => el.getAnimations().length > 0 || getComputedStyle(el).opacity !== "1" || getComputedStyle(el).transform !== "none").length),
+        { timeout: 6_000 },
+      )
+      .toBe(0);
     const stage = await stageOf(tv).boundingBox();
     const last = await tv.page.getByTestId("count-chips-more").boundingBox();
     const table = await row.last().boundingBox();
